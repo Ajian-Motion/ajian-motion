@@ -16,6 +16,8 @@ https://github.com/Ajian-Motion/ajian-motion/releases/latest
 
 **开源的程序化人体动画引擎。** 调步速、编排一次招手，或用几个关键姿势还原动作。可以在阿笺身上实时预览，再导出 JSON 或 BVH。
 
+生成的动画可以通过重定向用在任何骨骼兼容的人形角色上，**包括你自己创作的角色**。
+
 **[下载完整体验包 · v6.3.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.0/Ajian-Motion-6.3.0-Full-Kit.zip)**　 含阿笺 AC02、18 个动作和离线播放器
 
 [快速开始](docs/START.zh-CN.md)　·　[Codex 提示词](docs/CODEX.zh-CN.md)　·　[动作目录](docs/MOTIONS.zh-CN.md)　·　[参与开发](CONTRIBUTING.zh-CN.md)

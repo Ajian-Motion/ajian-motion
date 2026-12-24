@@ -17,6 +17,8 @@ Then ask me what motion I'd like to create next.
 
 **An open-source engine for procedural human animation.** Set a stride, time a wave or reconstruct a gesture from a few poses. Preview the motion on Ajian, then export the result as JSON or BVH.
 
+You can retarget the generated animation to any character with a compatible humanoid rig, **including characters you create yourself**.
+
 **[Download the full kit · v6.3.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.0/Ajian-Motion-6.3.0-Full-Kit.zip)**　 Includes Ajian AC02 · 18 motions · Offline viewer
 
 [Quick start](docs/START.md)　·　[Codex prompts](docs/CODEX.md)　·　[Motion catalog](docs/MOTIONS.md)　·　[Contribute](CONTRIBUTING.md)

@@ -19,6 +19,8 @@ AGENTS.md と ajian-motion/.agents/skills/ajian-motion/SKILL.md を読み、
 
 **人の動きをプログラムでつくる、オープンソースのアニメーションエンジン。** 歩く速さや手を振るタイミングを調整したり、少数のポーズから動きを補間したりできます。阿笺（Ajian）で再生し、JSON や BVH に書き出せます。
 
+生成したモーションは、**自分で作ったキャラクター**を含め、互換性のある人型リグを持つキャラクターにリターゲットできます。
+
 **[フルキットをダウンロード · v6.3.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.0/Ajian-Motion-6.3.0-Full-Kit.zip)**　 阿笺 AC02・全18種のモーション・オフラインビューア付き
 
 [使い方](docs/START.ja.md)　·　[Codex 用プロンプト](docs/CODEX.ja.md)　·　[モーション一覧](docs/MOTIONS.ja.md)　·　[開発に参加する](CONTRIBUTING.ja.md)
