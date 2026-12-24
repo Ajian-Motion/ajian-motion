@@ -21,7 +21,9 @@ Then ask me what motion I'd like to create next.
 
 [Quick start](docs/START.md)　·　[Codex prompts](docs/CODEX.md)　·　[Motion catalog](docs/MOTIONS.md)　·　[Contribute](CONTRIBUTING.md)
 
-<!-- AJIAN_DEMO_SLOT -->
+https://github.com/user-attachments/assets/8c3f7da9-b5dd-4124-b28f-92c16dbbc24f
+
+*Ajian Motion · 15-second Blender showcase with custom choreography and facial animation.*
 
 > The full kit includes the character under [separate terms](licenses/AJIAN-CHARACTER.md). The [MIT license](LICENSE) covers the engine. GitHub’s source archive contains no character.
 

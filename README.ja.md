@@ -23,7 +23,9 @@ AGENTS.md と ajian-motion/.agents/skills/ajian-motion/SKILL.md を読み、
 
 [使い方](docs/START.ja.md)　·　[Codex 用プロンプト](docs/CODEX.ja.md)　·　[モーション一覧](docs/MOTIONS.ja.md)　·　[開発に参加する](CONTRIBUTING.ja.md)
 
-<!-- AJIAN_DEMO_SLOT -->
+https://github.com/user-attachments/assets/8c3f7da9-b5dd-4124-b28f-92c16dbbc24f
+
+*Ajian Motion · Blender で動きと表情を個別に演出した15秒のデモです。*
 
 > 同梱のキャラクターには[独自の利用規約](licenses/AJIAN-CHARACTER.ja.md)が適用されます。エンジンは [MIT ライセンス](LICENSE) です。GitHub のソースアーカイブにキャラクターは含まれません。
 

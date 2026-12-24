@@ -20,7 +20,9 @@ https://github.com/Ajian-Motion/ajian-motion/releases/latest
 
 [快速开始](docs/START.zh-CN.md)　·　[Codex 提示词](docs/CODEX.zh-CN.md)　·　[动作目录](docs/MOTIONS.zh-CN.md)　·　[参与开发](CONTRIBUTING.zh-CN.md)
 
-<!-- AJIAN_DEMO_SLOT -->
+https://github.com/user-attachments/assets/8c3f7da9-b5dd-4124-b28f-92c16dbbc24f
+
+*Ajian Motion · 15 秒 Blender 定制演示，动作编排和表情单独制作。*
 
 > 完整版附带的阿笺适用[独立人物协议](licenses/AJIAN-CHARACTER.zh-CN.md)。引擎采用 [MIT 许可](LICENSE)。GitHub 的源码压缩包不含人物。
 
