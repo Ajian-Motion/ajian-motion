@@ -2,6 +2,19 @@
 
 # Ajian Motion
 
+**Start here** · Copy this prompt into Codex or your preferred AI coding agent.
+
+```text
+Set up Ajian Motion for me. Download the Full Kit ZIP and SHA256SUMS.txt from
+https://github.com/Ajian-Motion/ajian-motion/releases/latest
+Verify the ZIP's SHA-256, then extract it into a new folder.
+Read AGENTS.md and ajian-motion/.agents/skills/ajian-motion/SKILL.md.
+Use an isolated environment. Keep the character files local and unchanged.
+Generate a 4-second run as JSON. Open Start.html and show me how to load it.
+I'll review and accept the character license myself.
+Then ask me what motion I'd like to create next.
+```
+
 **An open-source engine for procedural human animation.** Set a stride, time a wave or reconstruct a gesture from a few poses. Preview the motion on Ajian, then export the result as JSON or BVH.
 
 **[Download the full kit · v6.3.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.0/Ajian-Motion-6.3.0-Full-Kit.zip)**　 Includes Ajian AC02 · 18 motions · Offline viewer

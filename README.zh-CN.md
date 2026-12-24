@@ -2,6 +2,18 @@
 
 # Ajian Motion
 
+**从这里开始** · 复制下面的提示词，发给 Codex 或你常用的 AI 编程智能体。
+
+```text
+请帮我在本机用上 Ajian Motion。从下面的地址下载 Full Kit 完整包和 SHA256SUMS.txt。
+https://github.com/Ajian-Motion/ajian-motion/releases/latest
+核对 ZIP 的 SHA-256，一致后解压到新目录。
+阅读 AGENTS.md 和 ajian-motion/.agents/skills/ajian-motion/SKILL.md。
+在独立环境里安装依赖，人物文件只保留在本地，保持原样。
+生成一段 4 秒的跑步动画，保存为 JSON。打开 Start.html，告诉我如何载入并播放。
+人物协议由我本人阅读和确认。然后问我接下来想做什么动作。
+```
+
 **开源的程序化人体动画引擎。** 调步速、编排一次招手，或用几个关键姿势还原动作。可以在阿笺身上实时预览，再导出 JSON 或 BVH。
 
 **[下载完整体验包 · v6.3.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.0/Ajian-Motion-6.3.0-Full-Kit.zip)**　 含阿笺 AC02、18 个动作和离线播放器

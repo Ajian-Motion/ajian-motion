@@ -2,6 +2,21 @@
 
 # Ajian Motion
 
+**まずはここから** · 下のプロンプトをコピーして、Codex やお使いの AI コーディングエージェントに貼り付けてください。
+
+```text
+このパソコンで Ajian Motion を使えるようにしてください。
+次のページから Full Kit の ZIP と SHA256SUMS.txt をダウンロードしてください。
+https://github.com/Ajian-Motion/ajian-motion/releases/latest
+ZIP の SHA-256 が一致したら、新しいフォルダーに展開してください。
+AGENTS.md と ajian-motion/.agents/skills/ajian-motion/SKILL.md を読み、
+仮想環境に依存パッケージをインストールしてください。
+キャラクターファイルは変更せず、ローカルに保管してください。
+4秒間のランニングを生成して JSON に保存し、Start.html を開いて
+読み込み方と再生方法を教えてください。利用規約は私自身が確認して同意します。
+最後に、次はどんな動きを作りたいか私に聞いてください。
+```
+
 **人の動きをプログラムでつくる、オープンソースのアニメーションエンジン。** 歩く速さや手を振るタイミングを調整したり、少数のポーズから動きを補間したりできます。阿笺（Ajian）で再生し、JSON や BVH に書き出せます。
 
 **[フルキットをダウンロード · v6.3.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.0/Ajian-Motion-6.3.0-Full-Kit.zip)**　 阿笺 AC02・全18種のモーション・オフラインビューア付き
