@@ -323,8 +323,7 @@ function furniture33(table,high=false){
  const [cx,y,cz,w,span,t]=table,N=14;
  const a=[],quad=(p,q,r,s)=>a.push(...p,...q,...r,...p,...r,...s);
  function point(x,y,z,n,m){return [x,y,z,...n,m]}
- const floor=(x,z)=>point(x,0,z,[0,1,0],0);
- quad(floor(-4,-4),floor(-4,4),floor(4,4),floor(4,-4));
+ // The studio paints the backdrop. Only render the table and props here.
  function band(r,s) {
    for(let i=0;i<r.length;i++){let j=(i+1)%r.length;quad(r[i],s[i],s[j],r[j])}
  }
@@ -714,7 +713,7 @@ function props52(z,stage,item,draw,A,opts){
 }
 
 function renderer33(canvas,D,A,engine){
- const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true});
+ const gl=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:true});
  if(!gl)throw Error('浏览器未能开启 WebGL 2，请使用启用硬件加速的 Edge 或 Chrome。');
  const plan=D.plan;
  const {S,pose}=engine;
@@ -919,7 +918,7 @@ void deform${b}(int j,inout vec3 pt,inout vec3 n){
   let key=k+'@'+d;if(!models.has(key))models.set(key,mesh(object33(k,d)));
   return models.get(key)
  }
- gl.clearColor(.983,.972,.944,1.);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.frontFace(gl.CW);
+ gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.frontFace(gl.CW);
  const ids=['water','mug','wood','book','rock','tray','basket','empty','rag'];
  const sizes={
   openwater:[.039,.039,0,-.082,0],water:[.039,.039,0,-.082,0],mug:[.044,.045,-.084,-.054,0],wood:[.12,.033,0,-.964,0],

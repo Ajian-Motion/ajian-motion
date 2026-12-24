@@ -18,7 +18,9 @@ https://github.com/Ajian-Motion/ajian-motion/releases/latest
 
 生成的动画可以通过重定向用在任何骨骼兼容的人形角色上，**包括你自己创作的角色**。
 
-**[下载完整体验包 · v6.3.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.0/Ajian-Motion-6.3.0-Full-Kit.zip)**　 含阿笺 AC02、18 个动作和离线播放器
+**[下载完整体验包 · v6.3.1](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.1/Ajian-Motion-6.3.1-Full-Kit.zip)**　 含阿笺 AC02、18 个动作和离线播放器
+
+首次打开默认显示英文。右上角可切换简体中文或日文，浏览器会记住选择。选择「仅看骨骼」可直接预览动作。
 
 [快速开始](docs/START.zh-CN.md)　·　[Codex 提示词](docs/CODEX.zh-CN.md)　·　[动作目录](docs/MOTIONS.zh-CN.md)　·　[参与开发](CONTRIBUTING.zh-CN.md)
 
@@ -26,7 +28,7 @@ https://github.com/user-attachments/assets/8c3f7da9-b5dd-4124-b28f-92c16dbbc24f
 
 *Ajian Motion · 15 秒 Blender 定制演示，动作编排和表情单独制作。*
 
-> 完整版附带的阿笺适用[独立人物协议](licenses/AJIAN-CHARACTER.zh-CN.md)。引擎采用 [MIT 许可](LICENSE)。GitHub 的源码压缩包不含人物。
+> 引擎、示例动作和用项目自带内容生成的独立动作数据采用 [MIT 许可](LICENSE)。阿笺 AC02 适用[独立的非商业人物协议](licenses/AJIAN-CHARACTER.zh-CN.md)。源码包不含人物。
 
 ## 先看一段动作
 

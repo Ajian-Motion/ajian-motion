@@ -21,7 +21,9 @@ AGENTS.md と ajian-motion/.agents/skills/ajian-motion/SKILL.md を読み、
 
 生成したモーションは、**自分で作ったキャラクター**を含め、互換性のある人型リグを持つキャラクターにリターゲットできます。
 
-**[フルキットをダウンロード · v6.3.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.0/Ajian-Motion-6.3.0-Full-Kit.zip)**　 阿笺 AC02・全18種のモーション・オフラインビューア付き
+**[フルキットをダウンロード · v6.3.1](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.1/Ajian-Motion-6.3.1-Full-Kit.zip)**　 阿笺 AC02・全18種のモーション・オフラインビューア付き
+
+初回は英語で表示されます。右上で簡体字中国語または日本語に切り替えると、選択した言語がブラウザに保存されます。「骨格のみ表示」でも動きを確認できます。
 
 [使い方](docs/START.ja.md)　·　[Codex 用プロンプト](docs/CODEX.ja.md)　·　[モーション一覧](docs/MOTIONS.ja.md)　·　[開発に参加する](CONTRIBUTING.ja.md)
 
@@ -29,7 +31,7 @@ https://github.com/user-attachments/assets/8c3f7da9-b5dd-4124-b28f-92c16dbbc24f
 
 *Ajian Motion · Blender で動きと表情を個別に演出した15秒のデモです。*
 
-> 同梱のキャラクターには[独自の利用規約](licenses/AJIAN-CHARACTER.ja.md)が適用されます。エンジンは [MIT ライセンス](LICENSE) です。GitHub のソースアーカイブにキャラクターは含まれません。
+> エンジン、サンプルモーション、同梱データから生成したモーションデータ単体には [MIT ライセンス](LICENSE) が適用されます。阿笺 AC02 は[別途定める非商用の利用規約](licenses/AJIAN-CHARACTER.ja.md)に従います。ソースにはキャラクターは含まれません。
 
 ## まずは動きを見てみる
 

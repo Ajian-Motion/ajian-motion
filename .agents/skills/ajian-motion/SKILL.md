@@ -11,6 +11,8 @@ Keep the original menu numbers. For a request by number, resolve number to id in
 
 ## Make the requested movement
 
+Use the bundled viewer for previews unless the user requests a custom interface. Open the full kit's `Start.html` or the source checkout's `index.html`, then use **Open motion** for the generated JSON. **Skeleton only** works without character assets or consent. Leave the character agreement to the user. The viewer remembers their choice locally.
+
 1. Read [Controls](references/controls.md) for the relevant example, accepted ranges and export paths. Match intent to a controller. Preserve the requested side, timing, distance, object, destination and ending. Describe any approximation.
 2. Choose a motion example for a direct request. For an original gesture, write a new scene under local/ using the event schema in Controls. Coordinate weight, torso, gaze direction and hands with overlapping timing. Give the off-hand a purpose or leave it relaxed. Avoid mandatory extra steps or exaggerated arm swings.
 3. Use the actual command line. For stationary work start with 21 key poses. Honor a requested 7 or 13. A moving gait and a complete trajectory have separate routes. An explicit timed card already supplies its own keys. Keep original examples unchanged and use fresh output names.

@@ -1,3 +1,20 @@
+# Ajian Motion 6.3.1
+
+## English
+
+- Browse 18 motions by thumbnail or search, switch between skeleton and character views, and step through each frame. Choose a landscape or plain background.
+- The viewer opens in English and remembers your choice of English, Simplified Chinese or Japanese. It also remembers your license confirmation or skeleton-only choice in this browser.
+
+## 简体中文
+
+- 18 个示例支持缩略图浏览和搜索。可以切换骨骼和人物视图、逐帧查看动作，并选择山水或素色背景。
+- 首次打开默认显示英文，可切换简体中文和日文。浏览器会记住你选择的语言，以及人物协议确认或仅看骨骼的选择。
+
+## 日本語
+
+- 18 種類の動きをサムネイルや検索で選べます。骨格とキャラクターの表示切り替え、コマ送り、山水画と無地の背景に対応しました。
+- 初回は英語で表示され、簡体字中国語と日本語に切り替えられます。言語の選択、利用規約への同意または骨格のみの表示設定をブラウザに保存します。
+
 # Ajian Motion 6.3.0
 
 ## English

@@ -1,5 +1,6 @@
 """Build a standalone, character-free preview using only this checkout."""
 from pathlib import Path
+import hashlib
 import json
 from movement.format import ROOT, read, rig_info, fit_sparse, KEY_COUNTS
 
@@ -22,12 +23,15 @@ def main():
                 asset=read(ROOT/'viewer/character.json'),
                 locales=read(ROOT/'viewer/locales.json'),
                 terms=dict(ja=text('licenses/AJIAN-CHARACTER.ja.md'),en=text('licenses/AJIAN-CHARACTER.md'),zh=text('licenses/AJIAN-CHARACTER.zh-CN.md')))
+    # Ignore UI language and line ending changes. Renew consent when the terms change.
+    terms = json.dumps([data['asset']['license'], data['terms']], sort_keys=True)
+    data['agreementId'] = hashlib.sha256(terms.encode()).hexdigest()
     js = ['const LIBRARY='+json.dumps(data,separators=(',',':'),allow_nan=False).replace('</','<\\/')+';']
-    for script in ['runtime/dense.js','runtime/sparse.js','viewer/geometry.js','viewer/actor.js','viewer/cutting.js','viewer/studio.js']:
+    for script in ['runtime/dense.js','runtime/sparse.js','viewer/geometry.js','viewer/actor.js','viewer/cutting.js','viewer/stage.js','viewer/studio.js']:
         js.append(text(script))
     body='\n;\n'.join(js)
     if '</script' in body.lower():raise ValueError('Unexpected script end')
-    html=text('viewer/template.html').replace('/*BUNDLE*/',body)
+    html=text('viewer/template.html').replace('/*STYLES*/',text('viewer/studio.css')).replace('/*BUNDLE*/',body)
     (ROOT/'index.html').write_text(html, encoding='utf-8', newline='\n')
     print('Built index.html with',len(cards),'examples')
 

@@ -19,7 +19,9 @@ Then ask me what motion I'd like to create next.
 
 You can retarget the generated animation to any character with a compatible humanoid rig, **including characters you create yourself**.
 
-**[Download the full kit · v6.3.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.0/Ajian-Motion-6.3.0-Full-Kit.zip)**　 Includes Ajian AC02 · 18 motions · Offline viewer
+**[Download the full kit · v6.3.1](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.1/Ajian-Motion-6.3.1-Full-Kit.zip)**　 Includes Ajian AC02 · 18 motions · Offline viewer
+
+The viewer opens in English the first time. You can switch to Simplified Chinese or Japanese in the upper right. Choose **Skeleton only** to preview without the character.
 
 [Quick start](docs/START.md)　·　[Codex prompts](docs/CODEX.md)　·　[Motion catalog](docs/MOTIONS.md)　·　[Contribute](CONTRIBUTING.md)
 
@@ -27,7 +29,7 @@ https://github.com/user-attachments/assets/8c3f7da9-b5dd-4124-b28f-92c16dbbc24f
 
 *Ajian Motion · 15-second Blender showcase with custom choreography and facial animation.*
 
-> The full kit includes the character under [separate terms](licenses/AJIAN-CHARACTER.md). The [MIT license](LICENSE) covers the engine. GitHub’s source archive contains no character.
+> The [MIT license](LICENSE) covers the engine, example motions and standalone motion data generated from the bundled inputs. Ajian AC02 has [separate, non-commercial terms](licenses/AJIAN-CHARACTER.md). The source archive contains no character.
 
 ## Start with a movement
 

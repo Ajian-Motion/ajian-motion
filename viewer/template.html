@@ -1,50 +1,119 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Ajian Motion · Selected motions</title>
-<style>
-[hidden]{display:none!important} #menu button i{font-variant-numeric:tabular-nums}
-*{box-sizing:border-box}body{margin:0;background:#f5f6f3;color:#183e38;font:14px/1.45 system-ui,-apple-system,Arial,sans-serif;--accent:#006b58;--border:#dde4dd;--muted:#5b6e67}
-button,select,input{font:inherit;color:inherit;accent-color:var(--accent)}button,select{cursor:pointer;padding:9px 14px;border:1px solid var(--border);border-radius:10px;background:white;font-weight:550}button:hover,select:hover{background:#edf4ee}button:focus-visible,select:focus-visible{outline:3px solid #78bfb2}button:disabled{opacity:.5;cursor:default}
-.bar,.row,.brand,.controls,.modes,.top,.actions{display:flex;align-items:center;gap:10px}.bar,.top,.row{justify-content:space-between}.bar{height:74px;background:white;border-bottom:1px solid var(--border);padding:0 3vw}.brand{font-size:21px;font-weight:720;letter-spacing:-.7px}.brand svg{width:32px;fill:#087768}.brand small,.tag{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:4px 8px;font:600 12px system-ui;letter-spacing:0;color:var(--accent);background:#e5f2eb}
-.primary,.primary:hover{background:#006855;color:white;border-color:transparent}.primary:hover{background:#015444}
-main{padding:22px 3vw;max-width:1830px;margin:auto;display:grid;grid-template-columns:258px minmax(0,1fr);gap:18px}
-aside,article,footer,dialog{background:white;border:1px solid var(--border);border-radius:18px;box-shadow:0 4px 12px #183f3505;overflow:hidden}
-aside{display:flex;flex-direction:column;height:calc(100dvh - 118px);min-height:575px}aside .row{padding:19px 18px 12px;font-size:17px;font-weight:650}#counter{color:#64756e;font-size:13px}#menu{padding:0 10px 14px;overflow:auto;scrollbar-width:thin;scrollbar-color:#bfcfc8 transparent}#menu h3{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;font-weight:650;color:#65766e;margin:16px 9px 7px}
-#menu button{border:none;font-weight:500;display:flex;align-items:center;gap:10px;padding:10px;width:100%;text-align:left;line-height:1.28}
-#menu i{font:12px ui-monospace,monospace;color:#758681}#menu [aria-pressed=true]{background:#e3f1e9;color:#00634f;font-weight:650}#menu [aria-pressed=true]:after{content:'';width:7px;height:7px;border-radius:50%;margin-left:auto;background:#057761}
-section{display:flex;flex-direction:column;gap:13px;min-width:0}article{display:flex;flex-direction:column;flex:1}#stage{position:relative;flex:1;isolation:isolate;background:linear-gradient(168deg,#f7f5ee,#eeede3);overflow:hidden;min-height:360px;touch-action:none}
-canvas{position:absolute;width:100%;height:100%;inset:0;cursor:grab}canvas:active{cursor:grabbing}
-.top{padding:18px 23px;border-bottom:1px solid var(--border)}h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:-.7px}h2{font-size:20px}#subtitle,#note,dialog p,#feedback{color:var(--muted);font-size:13px}#subtitle{margin-top:3px}#character{position:absolute;top:18px;left:20px;display:flex;gap:8px;align-items:center;font-weight:550;font-size:13px;pointer-events:none}#character:before{content:'';background:#09826b;width:7px;height:7px;border-radius:50%}
-.cameras{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;background:#ffffffec;border:1px solid #deded4;box-shadow:0 2px 8px #423e1b09;border-radius:11px;padding:4px}
-.cameras button,.modes button{font-size:13px;padding:6px 12px;border:0;background:transparent;white-space:nowrap;border-radius:8px}
-.cameras button:hover,.cameras button[aria-pressed=true],.modes button:hover{background:#e4f0ea}
-.controls{min-height:68px;padding:12px 20px;gap:13px}.controls input{min-width:30px;flex:1}#clock{font-size:13px;font-variant-numeric:tabular-nums}#play{width:41px;height:41px;border-radius:50%;padding:0;font-size:15px}#play svg{width:15px;height:15px;display:block;margin:auto;fill:white}#speed{padding:7px;font-size:13px}#loop[aria-pressed=true]{color:var(--accent);background:#e3f1e9}
-footer{padding:16px 21px;gap:13px;min-height:90px}footer b{display:block;margin-bottom:3px}.modes{gap:3px;background:#f2f4f0;border-radius:10px;padding:4px}.modes button{min-width:53px;font-size:14px}.modes button[aria-pressed=true]{background:#075e51;color:white}.modes[hidden],[hidden]{display:none!important}
-dialog{width:min(620px,93vw);color:inherit;padding:24px;max-height:92dvh}dialog::backdrop{background:#082e2859}dialog p{margin:6px 0 12px}#terms{padding:16px;background:#f6f7f4;max-height:40vh;overflow:auto;white-space:pre-wrap;font-size:14px;border-radius:12px;line-height:1.58}dialog label{display:block;margin:16px 0}#feedback{min-height:21px;color:#962b19;margin:6px 0}#toast{position:absolute;left:50%;transform:translateX(-50%);top:60px;color:white;background:#184c43f0;max-width:90%;padding:9px 16px;border-radius:10px}
-@media(max-width:850px){main{display:block;padding:12px}.bar{height:auto;flex-wrap:wrap;gap:8px;padding:10px 14px}.brand{font-size:18px}.actions button{padding:8px 10px;font-size:12px}aside{height:auto;min-height:0;margin-bottom:12px;border-radius:12px}aside .row,#menu h3{display:none}#menu{display:flex;overflow:auto;padding:6px}#menu button{width:auto;white-space:nowrap}.top{padding:12px;align-items:flex-start}h1{font-size:19px}#stage{height:53dvh;flex:none}.controls{padding:10px;gap:7px}.controls button,.controls select{font-size:12px;padding:6px}#clock{font-size:11px}footer.row{flex-wrap:wrap;gap:8px;padding:12px}.cameras button{padding:7px}#play{width:34px;height:34px}#character{left:12px;top:10px}#save{font-size:12px;padding:8px;white-space:nowrap}}
-
-#language,#uiLanguage{font-size:13px;padding:8px 9px}
-#counter,.actions button,#save{white-space:nowrap}
-html:not([lang=en]) h1{letter-spacing:0}
-html:not([lang=en]) #menu h3{font-size:13px;letter-spacing:.4px}
-@media(max-width:570px){.actions{gap:5px;flex-wrap:wrap}.actions button,#language,#uiLanguage{font-size:12px;padding:7px 6px}dialog{padding:14px}dialog h2{font-size:16px}.cameras{max-width:98%;overflow:auto}.cameras button{padding:6px;font-size:12px}.top{gap:7px}h1{font-size:17px}#subtitle{font-size:11px}.controls{flex-wrap:wrap}#clock{font-size:10px}.controls input{max-width:35vw}.brand{font-size:17px}#terms{max-height:38dvh}}
-</style>
-<header class="bar"><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M18 19C3 21 2 5 16 4L18 19ZM21 18C18 4 34 1 36 14L21 18ZM22 21C36 18 39 33 25 36L22 21ZM18 22C21 36 6 39 4 26L18 22Z"/><circle cx="20" cy="20" r="4.7" fill="#e1a64b"/></svg>Ajian Motion <small>6.3</small></div>
-<div class="actions"><select aria-label="Language / 语言 / 言語" id="uiLanguage"><option value="en">English</option><option value="zh">简体中文</option><option value="ja">日本語</option></select><button id="import">Open motion</button><button class="primary" id="load">Load Ajian</button></div></header>
-<main><aside><div class="row"><span id="libTitle">Selected motions</span><span id="counter"></span></div><nav id="menu" aria-label="Motion library"></nav></aside>
-<section><article><div class="top"><div><h1 id="title">Motion studio</h1><div id="subtitle">Preparing the offline library…</div></div><button id="save">Export JSON</button></div>
-<div id="stage"><canvas id="floor"></canvas><canvas id="gl"></canvas><canvas id="cutting" hidden style="pointer-events:none"></canvas><span id="character">Ajian AC02</span><button id="start" class="primary" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3">Load Ajian AC02</button><div id="toast" hidden role="status"></div>
-<div class="cameras"><button data-camera="0">Front</button><button data-camera="42">Angle</button><button data-camera="90">Side</button><button data-camera="180">Back</button><button id="reset">Reset</button><button hidden id="detail">Hands</button></div>
-</div>
-<div class="controls"><button id="play" class="primary" aria-label="Pause"></button><input type="range" id="seek" min="0" max="10000" value="0" aria-label="Playback position">
-<span id="clock">0 / 0 s</span><select id="speed" aria-label="Speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select><button id="loop" aria-pressed="true">Loop</button></div></article>
-<footer class="row"><div><b id="caption"></b><div id="note"></div></div><div class="modes" aria-label="Input poses"><button data-count="7">7</button><button data-count="13">13</button><button data-count="21" aria-pressed="true">21</button></div></footer>
-</section></main>
-<dialog id="license"><div class="row"><h2>Ajian Character License</h2><select aria-label="Language / 语言 / 言語" id="language"><option value="en">English</option><option value="zh">简体中文</option><option value="ja">日本語</option></select></div><p id="hint"></p><div id="terms" tabindex="0"></div>
-<label><input type="checkbox" id="consent"> <span id="agreement">I agree to the Ajian Character License 1.0.</span></label><div id="feedback" role="alert"></div><div class="row"><button id="cancel">Close</button><button id="browse" class="primary" disabled>Choose .ajian file</button></div></dialog>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+<defs>
+ <path id="petal" d="M23.3 20C5 10 18 -3 25 3Q36 10 23.3 20Z"/>
+ <symbol id="flower" viewBox="0 0 48 48">
+  <g fill="currentColor"><use href="#petal"/><use href="#petal" transform="rotate(72 24 24)"/><use href="#petal" transform="rotate(144 24 24)"/><use href="#petal" transform="rotate(216 24 24)"/><use href="#petal" transform="rotate(288 24 24)"/></g>
+  <circle cx="24" cy="24" r="4" fill="#e59257"/>
+ </symbol>
+ <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+ <symbol id="open" viewBox="0 0 24 24"><path d="M3 17V6a2 2 0 0 1 2-2h5l2 3h6a2 2 0 0 1 2 2v2M3 18l2-7h17l-2 8a1.5 1.5 0 0 1-1.5 1H5a2 2 0 0 1-2-2Z"/></symbol>
+ <symbol id="export" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 1 1 1h14q1 0 1-1v-4"/></symbol>
+ <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+ <symbol id="library" viewBox="0 0 24 24"><path d="M3 5h3m4 0h11M3 12h3m4 0h11M3 19h3m4 0h11"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+ <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+ <symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c0-7.7 15-7.7 15 0Z"/></symbol>
+ <symbol id="bones" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><circle cx="5" cy="10" r="1.5"/><circle cx="19" cy="10" r="1.5"/><path d="M6.5 10h11M12 7v7l-5 7m5-7 5 7"/></symbol>
+ <symbol id="hills" viewBox="0 0 24 24"><circle cx="17" cy="6" r="2.5"/><path d="M2 19 9 6l7 13Zm11-5 4-3 5 8h-6"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></symbol>
+ <symbol id="shrink" viewBox="0 0 24 24"><path d="M8 4v5H3m18 0h-5V4M3 15h5v5m8 0v-5h5"/></symbol>
+ <symbol id="camera" viewBox="0 0 24 24"><rect x="2" y="7" width="14" height="11" rx="2"/><path d="m16 11 6-4v11l-6-4Z"/></symbol>
+ <symbol id="restart" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></symbol>
+ <symbol id="repeat" viewBox="0 0 24 24"><path d="m14 3 3 3-3 3M3 13v-3q0-4 4-4h10m-7 9-3 3 3 3m11-10v3q0 4-4 4H7"/></symbol>
+ <symbol id="prev" viewBox="0 0 24 24"><path d="M5 5v14m13-14L9 12l9 7Z" fill="currentColor"/></symbol>
+ <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+ <symbol id="clockFace" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+</defs></svg>
+<header class="bar">
+ <div class="brand"><svg aria-hidden="true"><use href="#flower"/></svg><span>Ajian Motion</span><small>6.3</small></div>
+ <div class="actions">
+  <label class="picker language"><svg><use href="#globe"/></svg><select aria-label="Language / 语言 / 言語" id="uiLanguage"><option value="en">English</option><option value="zh">简体中文</option><option value="ja">日本語</option></select><svg class="chevron"><use href="#down"/></svg></label>
+  <button id="import"><svg><use href="#open"/></svg><span data-text="Open motion">Open motion</span></button>
+  <button class="primary" id="save"><svg><use href="#export"/></svg><span data-text="Export JSON">Export JSON</span></button>
+ </div>
+</header>
+<main>
+ <aside>
+  <div class="libraryHead"><h2 id="libTitle" data-text="Motion library">Motion library</h2><span id="counter"></span></div>
+  <label class="filter"><svg><use href="#search"/></svg><input type="search" id="filter" autocomplete="off"><kbd>/</kbd></label>
+  <nav id="menu" data-aria="Motion library"></nav>
+  <div id="noResults" hidden data-text="No motions found"></div>
+  <button class="termsLink" id="licenseLink"><svg><use href="#shield"/></svg><span data-text="Character license"></span><svg class="chevron"><use href="#down"/></svg></button>
+ </aside>
+ <section id="workspace">
+  <article id="stage">
+   <canvas id="land" aria-hidden="true"></canvas>
+   <canvas id="floor" aria-hidden="true"></canvas>
+   <canvas id="gl" data-aria="Motion preview"></canvas>
+   <canvas id="cutting" hidden></canvas>
+   <div class="top">
+    <div class="clipInfo"><div class="eyebrow"><i id="clipId"></i><span id="kind"></span></div>
+     <h1 id="title">Ajian Motion</h1><div id="subtitle"></div>
+    </div>
+    <div class="tools">
+     <div class="segmented actorTabs">
+      <button id="rigView" aria-pressed="true"><svg><use href="#bones"/></svg><span data-text="Skeleton"></span></button>
+      <button id="load" aria-pressed="false"><svg><use href="#person"/></svg><span data-text="Ajian AC02"></span></button>
+     </div>
+     <button id="scenery" class="square" data-aria="Landscape" aria-pressed="true"><svg><use href="#hills"/></svg></button>
+     <button id="focus" class="square" data-aria="Focus mode" aria-pressed="false"><svg><use href="#expand"/></svg></button>
+    </div>
+   </div>
+   <div id="toast" hidden role="status"></div>
+   <div class="cameras segmented">
+    <svg><use href="#camera"/></svg>
+    <button data-camera="0" data-text="Front"></button><button data-camera="42" data-text="Angle"></button><button data-camera="90" data-text="Side"></button><button data-camera="180" data-text="Back"></button>
+    <button hidden id="detail"></button>
+    <button id="reset" data-aria="Reset"><svg><use href="#restart"/></svg></button>
+   </div>
+  </article>
+  <div class="player">
+   <div class="transport">
+    <button id="previous" data-aria="Previous frame"><svg><use href="#prev"/></svg></button>
+    <button id="play" class="primary" aria-label="Pause"></button>
+    <button id="next" data-aria="Next frame"><svg><use href="#prev"/></svg></button>
+   </div>
+   <div class="scrub"><input type="range" id="seek" min="0" max="10000" value="0" data-aria="Playback position"></div>
+   <span id="clock"><b id="elapsed">0.00</b> <i>/</i> <span id="length"></span></span>
+   <label class="picker rate"><select id="speed" data-aria="Speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select><svg class="chevron"><use href="#down"/></svg></label>
+   <button id="loop" data-aria="Loop" aria-pressed="true"><svg><use href="#repeat"/></svg></button>
+   <div class="modes segmented" data-aria="Input poses" hidden><button data-count="7">7</button><button data-count="13">13</button><button data-count="21" aria-pressed="true">21</button></div>
+  </div>
+  <footer><svg><use href="#info"/></svg><b id="caption"></b><span id="note"></span><span id="character"></span></footer>
+ </section>
+</main>
+<dialog id="license" aria-labelledby="licenseTitle">
+ <div class="intro">
+  <canvas id="banner" aria-hidden="true"></canvas>
+  <div class="row"><div class="brand"><svg aria-hidden="true"><use href="#flower"/></svg>Ajian Motion</div>
+   <label class="picker language"><svg><use href="#globe"/></svg><select aria-label="Language / 语言 / 言語" id="language"><option value="en">English</option><option value="zh">简体中文</option><option value="ja">日本語</option></select><svg class="chevron"><use href="#down"/></svg></label>
+  </div>
+  <h2 id="licenseTitle" data-text="Ajian Character License"></h2>
+ </div>
+ <div class="termsBody">
+  <div class="scope"><strong>MIT</strong><p data-text="Motion terms"></p></div>
+  <div class="scope"><strong>AC02</strong><p data-text="Character terms"></p></div>
+  <details id="fullTerms"><summary><span data-text="Read the full license"></span><small>1.0</small><svg class="chevron"><use href="#down"/></svg></summary>
+    <div id="terms" tabindex="0"></div>
+  </details>
+  <label id="acceptRow"><input type="checkbox" id="consent"><span id="agreement" data-text="I agree to the Ajian Character License 1.0."></span></label>
+  <div id="feedback" role="alert"></div>
+  <div class="row dialogBtns"><button id="cancel"></button><button id="browse" class="primary" disabled></button></div>
+  <p id="hint"></p>
+ </div>
+</dialog>
 <input type="file" id="actorFile" hidden accept=".ajian"><input type="file" id="motionFile" hidden accept=".json">
 <script>/*BUNDLE*/</script>
+</body>
 </html>
