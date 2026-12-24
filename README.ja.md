@@ -1,4 +1,4 @@
-[English](README.md)　 · 　[简体中文](README.zh-CN.md)　 · 　**日本語**
+[English](README.md)　 · 　[简体中文](README.zh-CN.md)　 · 　**日本語**　 · 　[Patreonで応援する](https://patreon.com/TYDevLab)
 
 # Ajian Motion
 
