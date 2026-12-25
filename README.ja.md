@@ -2,6 +2,8 @@
 
 # Ajian Motion
 
+制作 [@ycwdjb599-hub](https://github.com/ycwdjb599-hub)（TY）❤️
+
 **まずはここから** · 下のプロンプトをコピーして、Codex やお使いの AI コーディングエージェントに貼り付けてください。
 
 ```text

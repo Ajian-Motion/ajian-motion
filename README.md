@@ -2,6 +2,8 @@
 
 # Ajian Motion
 
+Created by [@ycwdjb599-hub](https://github.com/ycwdjb599-hub) (TY) ❤️
+
 **Start here** · Copy this prompt into Codex or your preferred AI coding agent.
 
 ```text

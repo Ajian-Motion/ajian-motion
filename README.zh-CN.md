@@ -2,6 +2,8 @@
 
 # Ajian Motion
 
+作者 [@ycwdjb599-hub](https://github.com/ycwdjb599-hub)（TY）❤️
+
 **从这里开始** · 复制下面的提示词，发给 Codex 或你常用的 AI 编程智能体。
 
 ```text
