@@ -15,6 +15,7 @@ python motion.py --example run --speed 3.42 --seconds 4 --out local/run.bvh
 - **Gait** • walk at 0.85–1.48 m/s, run at 1.92–4.05 m/s, sprint with its own acceleration. Use --seconds 1.5–9. Run uses the coordinated controller. Sprint does not accept --speed.
 - **Tracks** • 06-wave, 04-shoes, tray-stop, run-hello, raise-cup, offer-left, set-case, forward, back, left, right, open, align, sit, chop-wrist. These replay saved trajectories. Use the Hands view on 35. Its knife, cucumber and grip timing come from the matching cutting take.
 - **Timed input** • read docs/FORMAT.md. Explicit poses use --input. A full moving trajectory can be loaded directly into the viewer. Passing it to the planted-foot solver will fail.
+- **Check** • `python motion.py --check FILE` measures a finished JSON clip: planted feet, pops, finger joints, gravity and standing balance. Add --out for the measurements as JSON. See docs/CHECK.md for the limits.
 - **Transfer** • for a user-supplied compatible VRM, append --vrm FILE --avoidance 0.5 and choose an .npz output. This experimental bridge adjusts the arms for supported skirt rigs. Use 0 for no avoidance. The web viewer takes neutral motion JSON only.
 
 ## Scene recipe

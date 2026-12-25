@@ -31,18 +31,30 @@ def main():
     source.add_argument('--input', type=Path, help='Neutral skeleton clip or an explicitly timed card')
     source.add_argument('--scene', type=Path, help='Timed event recipe')
     source.add_argument('--list', action='store_true')
+    source.add_argument('--check', type=Path, help='Measure a finished JSON clip and name the times to watch')
     p.add_argument('--keys', type=int, choices=KEY_COUNTS, help='Key pose count for stationary motions (default 21)')
     p.add_argument('--speed', type=float, help='Walking or running speed in m/s')
     p.add_argument('--seconds', type=float, help='Gait duration in seconds')
     p.add_argument('--vrm', type=Path, help='Experimental retarget to a user-owned VRM. Use a new .npz output.')
     p.add_argument('--avoidance', type=float, default=None, help='VRM skirt clearance gain from 0 to 1')
-    p.add_argument('--out', type=Path, help='Write a new .json or .bvh file (or .npz for VRM)')
+    p.add_argument('--out', type=Path, help='Write a new .json or .bvh file (or .npz for VRM). With --check, an optional .json for the measurements')
     args = p.parse_args()
     if args.list:
         for key, e in catalog.items():
             print(str(e['number']).zfill(2), key.ljust(15), e['solver'].ljust(7), e['title'])
         return
     path = args.out
+    if args.check:
+        from movement.check import check
+        if path and (path.suffix.lower()!='.json' or path.exists()):p.error('Choose an unused .json path for the measurements')
+        if any(v is not None for v in (args.keys,args.speed,args.seconds,args.vrm,args.avoidance)):p.error('--check takes only --out')
+        found, text = check(args.check)
+        print(text)
+        if path:
+            path.parent.mkdir(exist_ok=True,parents=True)
+            with path.open('x',encoding='utf8') as f:
+                json.dump(found,f,allow_nan=False,separators=(',',':'))
+        return
     if args.vrm:
         if not path or path.suffix.lower()!='.npz':p.error('VRM output requires .npz')
         if args.avoidance is not None and not 0<=args.avoidance<=1:p.error('Avoidance must be in [0,1]')

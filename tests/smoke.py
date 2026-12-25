@@ -15,6 +15,34 @@ def check(output):
     assert np.max(np.abs(np.linalg.norm(x[:,3:].reshape(-1,4),axis=1)-1))<1e-4
     assert output['duration']>0 and np.max(np.ptp(x,axis=0))>1e-5
 
+def motion_check():
+    # Clips whose answer is known: the rest pose with one fault put into each.
+    from scipy.spatial.transform import Rotation
+    from movement.check import measure
+    t=np.linspace(0,2,61)
+    def clip(root=None,**turns):
+        x=np.zeros((61,207));x[:,1]=.91;x[:,6::4]=1
+        if root is not None:x[:,:3]+=root
+        for name,(frames,deg) in turns.items():
+            k=3+4*[rig.labels[j] for j in rig.ids].index(name)
+            x[frames,k:k+4]=Rotation.from_euler('x',deg,degrees=True).as_quat()
+        return measure(dict(duration=2,poses=x))
+    kinds=lambda m:{e['kind'] for e in m['found']}
+    still=clip()
+    assert not still['found'] and abs(still['load']-1)<1e-6 and still['stood']>1.8
+    glide=clip(np.outer(.015*(1-np.cos(np.pi*np.clip(t-.5,0,1))),[1,0,0]))
+    assert kinds(glide)=={'slide'} and abs(glide['slide']-.03)<1e-4 and len(glide['found'])==4
+    pop=clip(rightUpperArm=(30,5))
+    assert kinds(pop)=={'pop'} and [e['at'] for e in pop['found']]==[1.0]
+    assert kinds(clip(rightIndexProximal=(slice(None),130)))=={'fingers'} and not clip(rightIndexProximal=(slice(None),90))['found']
+    # One leg lifted with the weight left between the feet.
+    assert kinds(clip(leftUpperLeg=(slice(None),-30)))=={'balance'}
+    sway=clip(np.outer(.1*np.sin(2*np.pi*t),[1,0,0]))
+    assert abs(sway['grip']-.1*(2*np.pi)**2/9.81)<.02 and {'slide','balance'}<=kinds(sway)
+    for pull in (1,2):
+        hop=clip(np.outer(np.maximum(0,2.4*pull*(t-.7)-.5*9.81*pull*(t-.7)**2),[0,1,0]))
+        assert hop['flights']==1 and abs(hop['flight']-pull)<.02 and ('fall' in kinds(hop))==(pull==2)
+
 def run():
     assert rig_info()==read(root/'rig.json')
     catalog=read(root/'examples/index.json')
@@ -69,6 +97,11 @@ def run():
         try:fit_sparse(read(root/'examples/run.json'))
         except ValueError:pass
         else:raise AssertionError('Moving feet accepted')
-    print('PASS | 18 examples | 7 cuts | 3 reconstruction budgets | BVH | custom poses | guards')
+        report=folder/'walk-check.json'
+        subprocess.run([sys.executable,'-B',str(root/'motion.py'),'--check',str(root/'examples/walk.json'),'--out',str(report)],
+                       check=True,cwd=folder,stdout=subprocess.DEVNULL)
+        assert {'found','slide','pop','fall','load','grip'}<=set(read(report))
+    motion_check()
+    print('PASS | 18 examples | 7 cuts | 3 reconstruction budgets | BVH | custom poses | guards | motion check')
 
 if __name__=='__main__':run()
