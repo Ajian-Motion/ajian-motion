@@ -142,7 +142,10 @@ def arms(x):
   F=x.A(fa,-s*(14+inward),-s*31.)
   idx=mv(twist,x.V(-s*(.28+.036*irregular),sin(-wa*rad),cos(wa*rad)))
   mats=[align(mv(U,vec(j+1)),arm)@U,align(mv(F,vec(j+2)),fore)@F,handBasis(j+2,palm,idx)]
+  # free() posed the digits on its own relaxed hand. Carry them over to the hand the swing sets.
+  digits={k:tr(x.D[j+2])@x.D[k] for k in range(j+3,j+18)}
   for i,m in enumerate(mats):x.D[j+i]=m
+  for k,m in digits.items():x.D[k]=x.D[j+2]@m
   x.hand[s]=val(1,bound(.44+.075*sin(a-.316)+.008*breath))
  x.p=chain(x.root,x.D)
 def race(hz=120,dur=5.4):
