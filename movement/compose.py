@@ -1,5 +1,6 @@
 """Overlapping timed motor envelopes on the open rig."""
 from .retarget import np,R,axis,aim,knee,mv,norm,unit,tr,periodic,SIDES
+from .rig import carry_digits
 from scipy.ndimage import gaussian_filter1d
 rad=np.pi/180
 def step(t,a,b):
@@ -167,6 +168,10 @@ def compile_motion(spec,rig):
    B=A@orient(-param('bend',18,-5,95)*w,-s*param('twist',0,-52,52)*w,zero)
    H=B@orient(-param('wrist',0,-30,30)*w,zero,s*param('roll',0,-30,30)*w)
    for i,M in enumerate((A,B,H)):D[:,j+i]=M@D[:,j+i]
+ # D still holds neutral digit frames. Move them to the final palm once,
+ # before rotate events, which already move the entire descendant tree.
+ for h in (9,35):
+  carry_digits(D.swapaxes(0,1),h,base[h])
  for j,v,w in custom:
   Q=orient(*(w*ang for ang in v))
   for k in ids:

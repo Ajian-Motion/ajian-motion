@@ -2,6 +2,7 @@
 Rhythm and rocker references in the walk case are our own earlier 02 generator, adapted to the new rig.
 """
 from .actor import *
+from .rig import carry_digits
 
 from scipy.interpolate import PchipInterpolator
 from functools import lru_cache
@@ -97,7 +98,9 @@ def movearms(x,phi,act,run,sw,amp=1.,frozen=None,compact=0.):
   if run:idx=x.V(-s*(.22+.14*sw),sin(-wa*rad),cos(wa*rad))
   else:idx=x.V(-s*(.28+.08*sw),sin(-wa*rad),cos(wa*rad))
   mats=[align(mv(U,vec(j+1)),arm)@U,align(mv(F,vec(j+2)),fore)@F,handBasis(j+2,palm,idx)]
+  previous=D[j+2]
   for i,m in enumerate(mats):D[j+i]=blend(D[j+i],m,act)
+  carry_digits(D,j+2,previous)
   x.hand[s]=val(1,bound(md(x.z+.064,stretch,act))) if run else bound(md(x.hand[s],stretch,act))
  x.p=chain(x.root,x.D)
 def upper(x,phase,rootZ,h,weight,run,stride,extra=None,compact=0.):

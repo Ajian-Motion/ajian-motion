@@ -4,7 +4,7 @@
 
 ## Show us the motion
 
-Open an issue with the version, operating system, browser or Python and Node versions, and the command or menu number. Describe what you expected, what happened and the exact time to watch. A short permitted render and a small, shareable input help us reproduce it. For example, tell us when a planted heel slides or a wrist snaps on contact.
+Open an issue with the version, operating system, browser or Python and Node versions, and the command or menu number. Describe what you expected, what happened and the exact time to watch. A short permitted render and a small, shareable input help us reproduce it. For example, tell us when a planted heel slides or a wrist snaps on contact. `python motion.py --check FILE` prints such times for a JSON clip. See [Check a motion](docs/CHECK.md).
 
 ## Send a change
 

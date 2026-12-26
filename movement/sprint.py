@@ -3,6 +3,7 @@ A continuous centre trajectory drives time-varying footfalls. Each support keeps
 its contact, then the free foot loops from extension through heel recovery back
 to the next touchdown under the body. No keyframes imported from a game."""
 from .actor import *
+from .rig import carry_digits
 from . import locomotion as locomotor
 from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.special import expit
@@ -142,7 +143,10 @@ def arms(x):
   F=x.A(fa,-s*(14+inward),-s*31.)
   idx=mv(twist,x.V(-s*(.28+.036*irregular),sin(-wa*rad),cos(wa*rad)))
   mats=[align(mv(U,vec(j+1)),arm)@U,align(mv(F,vec(j+2)),fore)@F,handBasis(j+2,palm,idx)]
+  # Preserve the curl from free() while replacing its arm swing.
+  previous=x.D[j+2]
   for i,m in enumerate(mats):x.D[j+i]=m
+  carry_digits(x.D,j+2,previous)
   x.hand[s]=val(1,bound(.44+.075*sin(a-.316)+.008*breath))
  x.p=chain(x.root,x.D)
 def race(hz=120,dur=5.4):

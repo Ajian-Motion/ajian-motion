@@ -58,9 +58,10 @@ Use Python 3.10 or 3.11 with NumPy and SciPy. For pose reconstruction, also inst
 python motion.py --list
 python motion.py --example run --seconds 4 --speed 3.42 --out local/run.json
 python motion.py --example 06-wave --out local/wave.bvh
+python motion.py --check local/run.json
 ```
 
-Choose **Open motion** and select `local/run.json`. Import the BVH into a compatible animation editor. Use a new output name on each run.
+Choose **Open motion** and select `local/run.json`. Import the BVH into a compatible animation editor. Use a new output name on each run. `--check` measures a finished clip against the floor and gravity and names the times to watch. See [Check a motion](docs/CHECK.md).
 
 ## What 6.3 does
 
