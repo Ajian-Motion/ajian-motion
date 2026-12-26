@@ -11,6 +11,15 @@ def unit(v):return v/np.maximum(mag(v)[...,None],1e-10)
 def dot(a,b):return np.sum(a*b,axis=-1)
 def mv(a,b):return np.einsum('...ij,...j->...i',a,b)
 def tr(a):return a.swapaxes(-1,-2)
+def carry_digits(world, hand, previous):
+    """Rotate all 15 world-space digit frames by the same change of palm.
+
+    The local curl and opposition at each joint survive a late wrist edit.
+    Accept both the performer's dict and a joint-first view of a scene.
+    """
+    change = world[hand] @ tr(previous)
+    for joint in range(hand+1, hand+16):
+        world[joint] = change @ world[joint]
 def smooth(x,s):return gf(x,s,axis=0,mode='nearest')
 def aim(x,y,z=0):
  x,y,z=np.broadcast_arrays(x,y,z)

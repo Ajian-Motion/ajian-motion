@@ -60,9 +60,10 @@ Python 3.10 または 3.11、NumPy、SciPy を使います。ポーズ補間に�
 python motion.py --list
 python motion.py --example run --seconds 4 --speed 3.42 --out local/run.json
 python motion.py --example 06-wave --out local/wave.bvh
+python motion.py --check local/run.json
 ```
 
-「モーションを開く」から `local/run.json` を選びます。BVH は対応するアニメーション編集ソフトに読み込めます。再実行時は別の出力名を指定してください。
+「モーションを開く」から `local/run.json` を選びます。BVH は対応するアニメーション編集ソフトに読み込めます。再実行時は別の出力名を指定してください。`--check` は完成したクリップを床と重力に照らして測定し、確認すべき時刻を表示します。詳しくは[動きを確認する](docs/CHECK.ja.md)をご覧ください。
 
 ## 6.3 でできること
 
