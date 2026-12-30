@@ -57,6 +57,32 @@ BVH 仅含 51 关节，位移单位为厘米，旋转使用 ZXY 欧拉角和度�
 python motion.py --scene local/hello.json --keys 21 --out local/hello-21.json
 ```
 
+## 指出位置并比划宽度
+
+在[可编辑的场景](hands.json)中，人物先指向左侧，保持姿势，再用双手比划门的宽度。4.8 秒时再次提到宽度，双手保持放松。把最后一个 `feature` 改为 `height`，换个输出文件名再生成一次，就能看到新手势。
+
+```sh
+python motion.py --scene docs/hands.json --out local/hands.json
+python motion.py --check local/hands.json
+```
+
+打开生成的动作，观察 1.0 秒时的食指方向和 3.6 秒时的双掌间距。`gesture` 事件必须指定 `at` 和 `duration`（含收回动作，至少 0.86 秒）。其余字段可选，默认值列在首位。
+
+| 字段 | 取值 |
+| --- | --- |
+| `form` | `auto`、`point`、`extent`（宽度）、`palm`、`handle`（模拟抓握）、`path`、`landmark`（一手作为参照，另一手划过）、`beat`、`hold` |
+| `purpose` | `inform`、`quiet`、`reason`、`ask`、`offer`、`contrast`、`correct`、`emphasize`、`repair`、`confirm`、`search` |
+| `side` | 主导手，可选 `auto`、`left`、`right` |
+| `locus` | 以说话者为准，可选 `unknown`、`left`、`right`、`center` |
+| `visibility` | 听者能否看到目标，可选 `unknown`、`visible`、`hidden` |
+| `knowledge` | 听者对特征的了解程度，可选 `unknown`、`new`、`shared`、`disputed` |
+| `referent`、`feature` | 对象和特征，各 1–48 个字符。未知时省略或填 `-`。 |
+| `range`、`emphasis` | 0–1，默认分别为 0.5 和 0。前者调节幅度，后者加强主导手的屈指动作。 |
+
+指向动作要求目标为 `visible`，且已指定方向或先前已记录方向。自动模式下，`inform` 可省略已交代的特征，用 `new` 可再次展示。`quiet` 和 `confirm` 不发起新动作。`hold` 或 `search` 可以延长时间重叠或恰好首尾相接的相应手势。
+
+手臂、挥手和手臂关节旋转事件优先占用对应的手。手势按开始时间分配空闲的手，同时开始的按输入顺序处理。无法分配时会发出警告并保留原动作。`extent` 和 `landmark` 都需要双手。规划器使用定时描述，不分析语音，也不处理碰撞或道具接触。可通过 `movement.gesture_pose.plan_scene(events)` 查看重建前的决策。关键姿势较少时，短促的动作可能被平滑掉。
+
 ---
 
 [Ajian Motion](../README.zh-CN.md)

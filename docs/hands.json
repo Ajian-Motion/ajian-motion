@@ -1,0 +1,15 @@
+{
+  "label": "Location and width",
+  "seconds": 6,
+  "events": [
+    {"kind": "look", "at": 0.1, "duration": 2.2, "yaw": -18},
+    {"kind": "gesture", "at": 0.25, "duration": 1.35, "form": "point",
+     "referent": "gate", "feature": "location", "visibility": "visible",
+     "locus": "left", "emphasis": 0.8},
+    {"kind": "gesture", "at": 1.6, "duration": 0.9, "form": "hold",
+     "referent": "gate"},
+    {"kind": "gesture", "at": 2.8, "duration": 1.8, "form": "extent",
+     "referent": "gate", "feature": "width", "locus": "center", "range": 0.65},
+    {"kind": "gesture", "at": 4.8, "duration": 1, "referent": "gate", "feature": "width"}
+  ]
+}

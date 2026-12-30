@@ -1,6 +1,7 @@
 """Overlapping timed motor envelopes on the open rig."""
 from .retarget import np,R,axis,aim,knee,mv,norm,unit,tr,periodic,SIDES
 from .rig import carry_digits
+from .conversational_hands import FIELDS as GESTURE_FIELDS
 from scipy.ndimage import gaussian_filter1d
 rad=np.pi/180
 def step(t,a,b):
@@ -20,7 +21,7 @@ def bounded(x,a,b,k):
  return x
 def schema(x,allowed):
  if not isinstance(x,dict)or set(x)-set(allowed.split()):raise ValueError('unknown fields '+str(set(x)-set(allowed.split())))
-PARAMS={'look':'yaw pitch roll','nod':'amount cycles','shake':'amount cycles','bow':'amount','shift':'side amount',
+PARAMS={'gesture':GESTURE_FIELDS,'look':'yaw pitch roll','nod':'amount cycles','shake':'amount cycles','bow':'amount','shift':'side amount',
         'wave':'side cycles size yaw','arm':'side lift spread bend twist wrist roll',
         'squat':'depth','walk':'count stride side','rotate':'joint xyz'}
 def compile_motion(spec,rig):
@@ -172,6 +173,9 @@ def compile_motion(spec,rig):
  # before rotate events, which already move the entire descendant tree.
  for h in (9,35):
   carry_digits(D.swapaxes(0,1),h,base[h])
+ if any(e['kind']=='gesture' for e in spec['events']):
+  from .gesture_pose import apply
+  apply(spec['events'],t,D)
  for j,v,w in custom:
   Q=orient(*(w*ang for ang in v))
   for k in ids:

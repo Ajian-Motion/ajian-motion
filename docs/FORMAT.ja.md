@@ -57,6 +57,32 @@ BVH は51関節のみで、移動量はセンチメートル、回転は ZXY 順
 python motion.py --scene local/hello.json --keys 21 --out local/hello-21.json
 ```
 
+## 位置を指し、幅を示す
+
+[編集できるシーン](hands.json)では、左を指したまま少し待ち、次に両手で門の幅を示します。4.8 秒で同じ幅に再び触れるときは手を下ろしたままです。最後の `feature` を `height` に変え、別の出力名で生成すると新しい動きが加わります。
+
+```sh
+python motion.py --scene docs/hands.json --out local/hands.json
+python motion.py --check local/hands.json
+```
+
+生成したモーションを開き、1.0 秒で人差し指の向き、3.6 秒で手のひらの間隔を確認してください。`gesture` イベントには `at` と `duration`（手を戻す時間を含めて 0.86 秒以上）が必要です。ほかは省略可能で、先頭の値が既定値です。
+
+| フィールド | 値 |
+| --- | --- |
+| `form` | `auto`、`point`、`extent`（幅）、`palm`、`handle`（つかむしぐさ）、`path`、`landmark`（片手を基準にもう片方を動かす）、`beat`、`hold` |
+| `purpose` | `inform`、`quiet`、`reason`、`ask`、`offer`、`contrast`、`correct`、`emphasize`、`repair`、`confirm`、`search` |
+| `side` | 主に動かす手。 `auto`、`left`、`right` |
+| `locus` | 話し手から見た方向。 `unknown`、`left`、`right`、`center` |
+| `visibility` | 聞き手から見えるかどうか。 `unknown`、`visible`、`hidden` |
+| `knowledge` | 聞き手がその特徴を知っているかどうか。 `unknown`、`new`、`shared`、`disputed` |
+| `referent`、`feature` | 対象と特徴。それぞれ 1〜48 文字。不明なら省略するか `-` を指定します。 |
+| `range`、`emphasis` | 0〜1。既定値は順に 0.5 と 0。動きの幅と主に動かす手の指の曲げ方を調整します。 |
+
+指差しには `visible` と、指定済みまたは記憶済みの方向が必要です。自動の `inform` は既知の特徴を省くことがあります。もう一度示すには `new` を指定します。`quiet` と `confirm` は新しい動きを起こしません。`hold` または `search` は、時間が重なるか、開始時刻が直前の終了時刻と一致する対応の手ぶりを延長します。
+
+腕、手振り、腕の関節回転のイベントが先にその手を確保します。残りの手は開始時刻順に割り当て、同時なら入力順を使います。割り当てられないときは警告を出し、元の動きを保ちます。`extent` と `landmark` には両手が必要です。時間指定の指示を使い、音声解析、衝突判定、小道具との接触は扱いません。`movement.gesture_pose.plan_scene(events)` で再構成前の判断を確認できます。キーポーズ数が少ないと短い強調動作が弱まることがあります。
+
 ---
 
 [Ajian Motion](../README.ja.md)
