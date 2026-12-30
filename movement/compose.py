@@ -24,7 +24,7 @@ def schema(x,allowed):
 PARAMS={'gesture':GESTURE_FIELDS,'look':'yaw pitch roll','nod':'amount cycles','shake':'amount cycles','bow':'amount','shift':'side amount',
         'wave':'side cycles size yaw','arm':'side lift spread bend twist wrist roll',
         'squat':'depth','walk':'count stride side','rotate':'joint xyz'}
-def compile_motion(spec,rig):
+def compile_motion(spec,rig,*,defer_gestures=False):
  schema(spec,'label events seconds')
  duration=bounded(spec['seconds'],1.2,18,'seconds')
  label=spec['label']
@@ -173,9 +173,9 @@ def compile_motion(spec,rig):
  # before rotate events, which already move the entire descendant tree.
  for h in (9,35):
   carry_digits(D.swapaxes(0,1),h,base[h])
- if any(e['kind']=='gesture' for e in spec['events']):
+ if not defer_gestures and any(e['kind']=='gesture' for e in spec['events']):
   from .gesture_pose import apply
-  apply(spec['events'],t,D)
+  apply(spec['events'],t,D.swapaxes(0,1))
  for j,v,w in custom:
   Q=orient(*(w*ang for ang in v))
   for k in ids:
@@ -202,7 +202,7 @@ def compile_motion(spec,rig):
  if ((Q[1:]*Q[:-1]).sum(2)<np.cos(rad*15)).any():raise ValueError('joint turns too quickly, lengthen affected event')
  return dict(q=q,p=P,D=D,duration=duration,speed=speed,clearance=np.stack([gap[-1],gap[1]],1),follow=travel.tolist(),label=label)
 
-def author(scene):
+def author(scene,*,defer_gestures=False):
  from . import rig as g
  from .format import rows
  from .actor import universal
@@ -214,5 +214,5 @@ def author(scene):
  _,rot=x.finish()
  rig=dict(rest=g.T,ids=g.ids,parent=g.par,r=R.from_matrix(g.B).as_quat(),
           neutral=np.r_[0.,.9,0.,rot[0].ravel(),np.zeros(14)],sole=np.full((2,31),.075))
- out=compile_motion(scene,rig)
+ out=compile_motion(scene,rig,defer_gestures=defer_gestures)
  return dict(duration=scene['seconds'],poses=rows(out['q'][:,:207]))

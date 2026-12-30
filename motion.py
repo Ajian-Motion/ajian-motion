@@ -23,6 +23,17 @@ def rebuild(track, keys=DEFAULT_KEYS, fps=60):
     return result
 
 
+def render_scene(scene, keys=DEFAULT_KEYS):
+    from movement.compose import author
+    if any(ev['kind'] == 'walk' for ev in scene['events']):
+        return dict(author(scene), controller='walking-scene')
+    if any(ev['kind'] == 'gesture' for ev in scene['events']):
+        from movement.gesture_pose import overlay
+        body = rebuild(author(scene, defer_gestures=True), keys)
+        return overlay(body, scene['events'])
+    return rebuild(author(scene), keys)
+
+
 def main():
     catalog = {e['id']: e for e in read(ROOT/'examples/index.json')}
     p = argparse.ArgumentParser(description=__doc__)
@@ -75,20 +86,16 @@ def main():
     elif solver == 'clip':
         result = read(ROOT/e['path'])
         result['controller'] = 'template'
+    elif args.scene:
+        scene = read(args.scene)
+        if args.keys is not None and any(ev['kind']=='walk' for ev in scene['events']):
+            p.error('A walking scene runs on its own controller')
+        result = render_scene(scene, args.keys or DEFAULT_KEYS)
     else:
-        if args.scene:
-            from movement.compose import author
-            scene = read(args.scene)
-            track = author(scene)
-        else:
-            track = read(args.input if args.input else ROOT/e['path'])
+        track = read(args.input if args.input else ROOT/e['path'])
         if 'grid' in track and args.keys is not None:
             p.error('The explicit input grid already specifies the key count')
-        if args.scene and any(ev['kind']=='walk' for ev in scene['events']):
-            if args.keys is not None:p.error('A walking scene runs on its own controller')
-            result = dict(track, controller='walking-scene')
-        else:
-            result = rebuild(track,args.keys or DEFAULT_KEYS)
+        result = rebuild(track, args.keys or DEFAULT_KEYS)
     path.parent.mkdir(exist_ok=True,parents=True)
     if args.vrm:
         transfer(path,result,args.vrm,1.0 if args.avoidance is None else args.avoidance)

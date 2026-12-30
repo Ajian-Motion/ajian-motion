@@ -63,6 +63,8 @@ python motion.py --check local/run.json
 
 Choose **Open motion** and select `local/run.json`. Import the BVH into a compatible animation editor. Use a new output name on each run. `--check` measures a finished clip against the floor and gravity and names the times to watch. See [Check a motion](docs/CHECK.md).
 
+**Optional dialogue gestures on `main`**　Add a [timed hand gesture](docs/FORMAT.md#show-a-location-and-a-width) to point, show a width or emphasize a word. Omit `gesture` to keep the existing motion. Try [the six-second scene](docs/hands.json) with the source checkout.
+
 ## What 6.3 does
 
 - **Generate** walks, runs and sprints with three gait controllers. Compose gestures from timed events such as a look, weight shift or wave.

@@ -46,6 +46,8 @@ def _digits(world, wrist, sign, target, weight, stress):
 
 
 def apply(events, times, rotations):
+    """Update joint-indexed world rotations and mark the affected frames."""
+    touched = np.zeros((len(times), len(g.par)), dtype=bool)
     for cue in plan_scene(events):
         if cue['choice'] == 'blocked':
             warnings.warn(f"Gesture at {cue['at']} s blocked: {cue['reason']}", stacklevel=2)
@@ -59,7 +61,7 @@ def apply(events, times, rotations):
             sign, w = (-1, 9) if side == 'left' else (1, 35)
             weights = {key: np.array([row[side][key] for row in samples])
                        for key in ('upper', 'lower', 'wrist', 'digits', 'stress')}
-            world = {j: rotations[ix, j] for j in range(w-2, w+16)}
+            world = {j: rotations[j][ix] for j in range(w-2, w+16)}
             local = _digits(world, w, sign, target, weights['digits'], weights['stress'])
             # Define palm orientation from the rig's metacarpals. Share roll
             # with the forearm and interpolate wrist bend in the forearm frame.
@@ -78,4 +80,27 @@ def apply(events, times, rotations):
             for j, rotation in local.items():
                 world[j] = world[g.par[j]] @ rotation
             for j, rotation in world.items():
-                rotations[ix, j] = rotation
+                rotations[j][ix] = rotation
+                touched[ix, j] = True
+    return touched[:, g.ids]
+
+
+def overlay(track, events):
+    """Sample gestures at output frame rate, independent of the body key grid."""
+    from .format import rows
+
+    poses = np.asarray(track['poses'], dtype=float)
+    times = np.linspace(0, track['duration'], len(poses))
+    local = poses[:, 3:].reshape(len(poses), len(g.ids), 4)
+    _, world = g.unpack(poses[:, :3], local)
+    touched = apply(events, times, world)
+    if not touched.any():
+        return track
+    # Keep the reconstructed body, reserved arms and frames outside each cue.
+    local[touched] = g.pack(world, len(poses))[touched]
+    dots = g.dot(local[1:], local[:-1])
+    affected = touched[1:] | touched[:-1]
+    if np.any(np.abs(dots[affected]) < np.cos(15*g.rad)):
+        raise ValueError('joint turns too quickly, lengthen affected event')
+    local[1:] *= np.where(dots < 0, -1, 1).cumprod(0)[:, :, None]
+    return dict(track, poses=rows(poses))

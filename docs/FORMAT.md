@@ -69,6 +69,8 @@ python motion.py --scene local/hello.json --keys 21 --out local/hello-21.json
 
 ## Show a location and a width
 
+Hand gestures are optional in dialogue. Add a `gesture` event only where a hand movement helps convey the line. You can also use a nod, a look or a pause on its own. `form: auto` selects a gesture for that event only.
+
 The [editable scene](hands.json) points left, holds the point, then shows the width of a gate with both hands. At 4.8 s the same detail comes up again. The hands stay down. Change the last feature to `height` and generate another file to see a new gesture.
 
 ```sh
@@ -91,7 +93,7 @@ Choose **Open motion** and inspect the index finger at 1.0 s and palm spacing at
 
 A point requires `visible` and a supplied or remembered direction. Automatic `inform` can omit an established feature. Use `new` to show it again. `quiet` and `confirm` request no stroke. A `hold` or `search` can extend a matching gesture that overlaps or ends exactly at its start.
 
-Arm, wave and arm rotation events reserve their side first. Gestures then claim free hands in time order, with input order breaking ties. A blocked request warns and leaves the existing motion alone. Both `extent` and `landmark` require two hands. The planner uses timed descriptions without speech analysis, collision detection or prop contact. Use `movement.gesture_pose.plan_scene(events)` to inspect choices before reconstruction. Low key counts can smooth short accents.
+Arm, wave and arm rotation events reserve their side first. Gestures then claim free hands in time order, with input order breaking ties. A blocked request warns and leaves the existing motion alone. Both `extent` and `landmark` require two hands. The planner uses timed descriptions without speech analysis, collision detection or prop contact. Use `movement.gesture_pose.plan_scene(events)` to inspect the choices. For planted scenes, `--keys` controls body reconstruction. The engine then applies the timed hand movements at the output frame rate. Walking scenes use their own frame-by-frame controller.
 
 ---
 
