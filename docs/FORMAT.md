@@ -67,6 +67,34 @@ Save this as `local/hello.json` in the engine directory. Use a fresh output path
 python motion.py --scene local/hello.json --keys 21 --out local/hello-21.json
 ```
 
+## Show a location and a width
+
+Hand gestures are optional in dialogue. Add a `gesture` event only where a hand movement helps convey the line. You can also use a nod, a look or a pause on its own. `form: auto` selects a gesture for that event only.
+
+The [editable scene](hands.json) points left, holds the point, then shows the width of a gate with both hands. At 4.8 s the same detail comes up again. The hands stay down. Change the last feature to `height` and generate another file to see a new gesture.
+
+```sh
+python motion.py --scene docs/hands.json --out local/hands.json
+python motion.py --check local/hands.json
+```
+
+Choose **Open motion** and inspect the index finger at 1.0 s and palm spacing at 3.6 s. A `gesture` event needs `at` and `duration` (at least 0.86 s including recovery). All other fields are optional. Defaults appear first.
+
+| Field | Values |
+| --- | --- |
+| `form` | `auto`, `point`, `extent` (width), `palm`, `handle` (mime), `path`, `landmark` (one hand traces past the other), `beat`, `hold` |
+| `purpose` | `inform`, `quiet`, `reason`, `ask`, `offer`, `contrast`, `correct`, `emphasize`, `repair`, `confirm`, `search` |
+| `side` | `auto`, `left`, `right` for the leading hand |
+| `locus` | `unknown`, `left`, `right`, `center` from the speaker's perspective |
+| `visibility` | `unknown`, `visible`, `hidden` for the listener |
+| `knowledge` | `unknown`, `new`, `shared`, `disputed` for the feature |
+| `referent`, `feature` | 1–48 characters each. Omit or use `-` for unknown. |
+| `range`, `emphasis` | 0–1, default 0.5 and 0. Range scales the gesture. Emphasis tightens the lead fingers. |
+
+A point requires `visible` and a supplied or remembered direction. Automatic `inform` can omit an established feature. Use `new` to show it again. `quiet` and `confirm` request no stroke. A `hold` or `search` can extend a matching gesture that overlaps or ends exactly at its start.
+
+Arm, wave and arm rotation events reserve their side first. Gestures then claim free hands in time order, with input order breaking ties. A blocked request warns and leaves the existing motion alone. Both `extent` and `landmark` require two hands. The planner uses timed descriptions without speech analysis, collision detection or prop contact. Use `movement.gesture_pose.plan_scene(events)` to inspect the choices. For planted scenes, `--keys` controls body reconstruction. The engine then applies the timed hand movements at the output frame rate. Walking scenes use their own frame-by-frame controller.
+
 ---
 
 [Ajian Motion](../README.md)
