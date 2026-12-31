@@ -11,13 +11,14 @@ python motion.py --check local/hello-21.json --out local/hello-check.json
 
 ```text
 walk.json | 4.00 s | 241 frames at 60 fps
-slide    no heel or ball travels over 1.0 cm while down (16 plants, most 0.1 cm)
-pop      every joint keeps to the path its neighbouring frames trace (most 0.4 cm off)
-fingers  no digit turns over 120 degrees from rest (most 22)
+slide    no heel or ball travels over 1.0 cm while down (16 plants, most 0.8 cm)
+pop      every joint keeps to the path its neighbouring frames trace (most 0.2 cm off)
+fingers  no digit turns over 120 degrees from rest (most 23)
 fall     the mass centre drops at 0.2 g at most (free fall is 1 g)
-load     the feet carry 1.3 body weights at most
-grip     the feet need a friction of 0.3 at most
-balance  not judged, the footing never stays the same for 0.6 s
+load     the feet carry 1.5 body weights at most
+grip     the feet need a friction of 0.2 at most
+balance  the weight stays over the feet through 0.0 s of standing (5 cm outside at most)
+physics  0.006 body weights and 0.006 of twist come from nowhere on average (most 0.04 at 0.35 s)
 watch    nothing over the limits
 ```
 
@@ -34,6 +35,7 @@ watch    nothing over the limits
 | load | 双脚承受的力，以体重为单位 | 5 |
 | grip | 双脚所需的摩擦系数：水平力除以垂直力，仅在双脚承受 0.8 倍体重以上时计算 | 1.0 |
 | balance | 压力中心到脚底各点的距离，仅在前后各 0.3 秒内接触不变时计算 | 5 cm 且持续 0.1 秒 |
+| physics | 整个身体所需的力和力矩中，自身重量与地面都无法解释的部分，按二十分之一秒读取，并计入每个肢体的转动。前两个数是平均值，以体重为单位，最后括号里是最大值及其时刻。 | 无，仅用于比较动作 |
 
 界限是 `movement/check.py` 开头的常量。`--out` 会把测量结果写成 JSON，单位为米、秒、度和 g：各行的最大值，以及包含 `kind`、`at`、`value`、`text` 的 `found` 列表。
 
@@ -43,7 +45,9 @@ watch    nothing over the limits
 - 平衡只在站立时判断，迈步和步态不做判断。
 - 腿在自身落地或蹬地前后二十分之一秒内不判断跳变，因为那时轨迹确实会转折。
 - 手停在物体上时可能显示为跳变。检查并不知道物体的存在。
-- 质心使用 `movement/support.py` 中固定的各段权重。压力中心未计入转动动量。
+- 猛烈起跳或重重落地时手臂会震动，指尖可能因此被标为跳变。这种震动是真实的。
+- 质心按 `movement/body.py` 中的平均体重分布计入每个肢体。压力中心未计入转动动量，因此只有同一时刻重力和地面也无法解释的力与力矩合计达到 0.02 倍体重时，才会列出失衡。
+- `physics` 行只考虑脚底和地面。坐在椅子上、手扶桌面或高度风格化的跑步都需要凭空而来的力，但动作本身可能没有问题。[物理动作](PHYSICS.zh-CN.md)的数值接近零。
 
 ---
 

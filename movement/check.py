@@ -11,7 +11,7 @@ from scipy.signal import savgol_filter
 from scipy.spatial import ConvexHull, QhullError
 from scipy.spatial.transform import Rotation
 from . import rig as g
-from .support import mass_estimate
+from .physics import mass_centre, summary, unexplained
 
 G = 9.81
 # A resting sole point stays within 4 mm of the level it stands on in every bundled clip. Swing passes higher.
@@ -28,6 +28,7 @@ FALL = 1.3     # g. Only gravity pulls the mass centre down, so more than 1 need
 LOAD = 5.      # body weights on the feet. Sprinting peaks near 4
 GRIP = 1.      # friction the feet need. Rubber on a dry floor holds about 1
 LEAN = .05     # m the pressure point may leave the sole points: half a foot's width
+HELP = .02     # body weights of help from nowhere, force and twist together, that make such a lean a fault
 SPAN = .1      # s over which forces are read, and the least time out of balance that counts
 STILL = .3     # s without a change of contact, before and after, for the body to count as standing
 SOLES = ('leftFoot heel', 'leftFoot ball', 'leftFoot toe', 'rightFoot heel', 'rightFoot ball', 'rightFoot toe')
@@ -189,12 +190,13 @@ def measure(track):
 
     # Gravity. The mass centre obeys the push of the floor and the pull of the earth, whatever the limbs do.
     w = min(n if n % 2 else n-1, max(5, 2*round(SPAN/2/dt)+1))
-    centre = mass_estimate(p, D)
+    centre = mass_centre(p, D)
+    weight = float((track.get('move') or {}).get('gravity', G))  # a physics move may take place on the moon
     smooth = savgol_filter(centre, w, 3, axis=0)
     acc = savgol_filter(centre, w, 3, deriv=2, delta=dt, axis=0)
     inner = np.zeros(n, bool)
     inner[w//2:n-w//2] = True
-    drop = np.where(inner, -acc[:, 1]/G, 0)
+    drop = np.where(inner, -acc[:, 1]/weight, 0)
     lift = 1-drop
     out['fall'] = float(drop.max())
     for a, b in runs(drop >= FALL):
@@ -204,7 +206,7 @@ def measure(track):
     out['flights'] = len(air)
     if air:
         t = np.arange(n)*dt
-        out['flight'] = float(np.mean([-2*np.polyfit(t[a:b]-t[a], centre[a:b, 1], 2)[0]/G for a, b in air]))
+        out['flight'] = float(np.mean([-2*np.polyfit(t[a:b]-t[a], centre[a:b, 1], 2)[0]/weight for a, b in air]))
     held = grounded & inner
     out['load'] = float(lift[held].max()) if held.any() else 0.
     for a, b in runs(held & (lift >= LOAD)):
@@ -213,7 +215,7 @@ def measure(track):
     # Read over a tenth of a second, a short stance mixes with the flight beside it at its ends, so sideways forces
     # are judged only while the feet carry most of the body's weight.
     held &= lift >= .8
-    grip = np.where(held, np.linalg.norm(acc[:, [0, 2]], axis=1)/G/np.maximum(lift, .8), 0)
+    grip = np.where(held, np.linalg.norm(acc[:, [0, 2]], axis=1)/weight/np.maximum(lift, .8), 0)
     out['grip'] = float(grip.max())
     for a, b in runs(grip >= GRIP):
         i = a+int(np.argmax(grip[a:b]))
@@ -222,12 +224,17 @@ def measure(track):
     # A step is a fall caught in time, and how far the weight may run ahead of the feet in one is not judged here.
     size = 2*round(STILL/dt)+1
     standing = held & (np.convolve(change, np.ones(size), 'same') == 0) if size <= n else np.zeros(n, bool)
-    press = smooth[:, [0, 2]]-smooth[:, 1:2]*acc[:, [0, 2]]/(G*np.maximum(lift, .8))[:, None]
+    press = smooth[:, [0, 2]]-smooth[:, 1:2]*acc[:, [0, 2]]/(weight*np.maximum(lift, .8))[:, None]
     lean = np.array([outside(press[i], sole[i, down[i]][:, [0, 2]]) if standing[i] else 0. for i in range(n)])
     out['stood'] = round(float(standing.sum()*dt), 3)
     out['lean'] = float(lean.max())
+    # The whole body at once, turning momentum included. A measure to compare clips by, not a fault: a seat, a hand on a
+    # table or a stylised run needs help that the floor cannot give, and may still be right.
+    rest = unexplained(p, D, dt, level, weight)
+    out['nowhere'] = {k: round(v, 4) for k, v in summary(rest, dt).items()}
     for a, b in runs(lean >= LEAN):
-        if (b-a)*dt >= SPAN:
+        # A body that turns can lean further than its mass centre alone allows, so the whole body has the last word.
+        if (b-a)*dt >= SPAN and np.nanmax(np.r_[0, np.hypot(*rest[a:b].T)]) >= HELP:
             i = a+int(np.argmax(lean[a:b]))
             note('balance', at(i), lean[i], 'the weight presses %.0f cm outside the feet from %.2f to %.2f s'
                  % (lean[i]*100, a*dt, (b-1)*dt), span=[at(a), at(b-1)])
@@ -264,6 +271,9 @@ def report(name, m):
             line('grip', 'the feet need a friction of %.1f at most' % m['grip']),
             line('balance', 'the weight stays over the feet through %.1f s of standing (%.0f cm outside at most)'
                  % (m['stood'], m['lean']*100) if m['stood'] else 'not judged, the footing never stays the same for %.1f s' % (2*STILL))]
+    free = m['nowhere']
+    rows.append('physics  %.3f body weights and %.3f of twist come from nowhere on average (most %.2f at %.2f s)'
+                % (free['force'], free['twist'], free['most'], free['at']))
     if 'follow' in worst:
         rows.insert(4, line('follow', ''))
     if 'dip' in worst:
