@@ -1,7 +1,8 @@
 """The laws of motion, both ways: read them back from any finished clip, or let runtime/moves.js move by them.
 
-Two things can act on a body in the open: its weight, and the push of the floor on its soles. Whatever else a motion
-needs comes from nowhere. A person sees that as floating, gliding or being turned by an invisible hand.
+Two things can act on a body in the open: its weight, and the push of the floor on its soles. A clip may also name a
+shove it was given. Whatever else a motion needs comes from nowhere. A person sees that as floating, gliding or being
+turned by an invisible hand.
 """
 
 import json
@@ -60,15 +61,30 @@ def need(p, D, dt, gravity=G):
     return push, np.diff(spin, axis=0) / (dt * gravity * tall()), centre
 
 
+def shoved(track):
+    """The shoves a clip was given, for every frame: a force in body weights and the point where it acts, in metres."""
+    rows = np.zeros((len(track["poses"]), 6))
+    for shove in track.get("shoves") or []:
+        part = np.asarray(shove["rows"], float)
+        first = shove["from"]
+        if type(first) is not int or part.ndim != 2 or part.shape[1] != 6 or not 0 <= first <= len(rows) - len(part) or not np.isfinite(part).all():
+            raise ValueError("A shove needs its first frame, and for every frame a force and a point")
+        rows[first : first + len(part)] = part
+    return rows
+
+
 @np.errstate(divide="ignore", over="ignore", invalid="ignore")  # false alarms of matrix products on some Macs
-def unexplained(p, D, dt, level=0.0, gravity=G):
+def unexplained(p, D, dt, level=0.0, gravity=G, shove=None):
     """Force and twist in every frame that gravity and the floor cannot supply. Zero for a body that only they move.
 
     The floor may push at every sole point near it, as hard as it likes, but never pull. That is generous to the clip,
-    so the rest is the least help it needs.
+    so the rest is the least help it needs. shove: a force and its point in every frame that are known, see shoved().
     """
     push, twist, centre = need(p, D, dt, gravity)
     ask = np.concatenate([push, twist], 1)
+    if shove is not None:
+        force, at = shove[1:-1, :3], shove[1:-1, 3:]
+        ask -= np.concatenate([force, np.cross(at - centre[1:-1], force) / tall()], 1)
     sole = np.stack([p[j] + g.mv(D[j], np.array(v)) for j, _, v in contacts()], 1)
     down = sole[1:-1, :, 1] < level + NEAR
     k = min(len(ask), max(1, round(SPAN / dt)))
@@ -90,9 +106,9 @@ def unexplained(p, D, dt, level=0.0, gravity=G):
     return out
 
 
-def nowhere(p, D, dt, level=0.0, gravity=G):
+def nowhere(p, D, dt, level=0.0, gravity=G, shove=None):
     """The same for a whole clip: the usual force and twist, the most force, and when."""
-    return summary(unexplained(p, D, dt, level, gravity), dt)
+    return summary(unexplained(p, D, dt, level, gravity, shove), dt)
 
 
 def summary(rows, dt):
@@ -110,10 +126,10 @@ def _body():
 
 
 def move(skill=None, settings=None, recipe=None, fps=60):
-    """Solve one of the built-in skills, or a recipe of key poses and floor times, into a portable clip."""
+    """Solve one of the built-in skills, a recipe of key poses and floor times, or a list of orders, into a portable clip."""
     packet = dict(mode="physics", fps=fps, body=_body(), skill=skill, settings=settings or {}, recipe=recipe)
     done = subprocess.run(
-        [os.environ.get("AJIAN_NODE", "node"), str(ROOT / "runtime/render.js"), str(ROOT / "model/moves.json")],
+        [os.environ.get("AJIAN_NODE", "node"), str(ROOT / "runtime/render.js"), str(ROOT / "model/moves.json"), str(ROOT / "model/gaits.json")],
         input=json.dumps(packet, allow_nan=False).encode(),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
