@@ -108,7 +108,7 @@ def prediction(a):
     basis = harmonics(f, h)
     c = CubicSpline(knots, coeff, axis=0)(f)
     residual = np.einsum("nk,nkj->nj", basis, c) * params["scale"][None, :]
-    amp = getattr(p, "amount", 1.0)
+    amp = getattr(p, "amount", 1.0) * getattr(a, "steady", 1.0)
     for j, key in enumerate(channels):
         a.y[key] += amp * residual[:, j]
     a.prediction_shift = residual

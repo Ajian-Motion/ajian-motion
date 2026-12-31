@@ -73,6 +73,15 @@ class Locomotion(unittest.TestCase):
         self.assertLess(max(speed[0], speed[-1]), 0.3)
         self.assertGreater(min(a[-1, 0], a[-1, 2]), 10)
 
+    def test_starts(self):
+        # The stride network used to pull the body down in a quick start.
+        turns = [[0, 0], [0.25, 0], [0.75, 60], [1, 60]]
+        for extra in ({}, {"turns": turns}):
+            for seed in (101, 102, 103):
+                with self.subTest(turn=bool(extra), seed=seed):
+                    clip = route({"levels": [[0, 0.5], [4.2, 2], [0, 0.8]], **extra}, seed=seed)
+                    self.assertLess(measure(clip)["fall"], 1.5)
+
     def test_bad_inputs(self):
         for kwargs in [{"seed": -1}, {"turn": 181}, {"speed": float("nan")}, {"seconds": 10}]:
             with self.assertRaises(ValueError):
