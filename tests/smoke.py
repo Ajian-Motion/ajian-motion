@@ -73,8 +73,8 @@ def check_hands():
 def run():
     assert rig_info()==read(root/'rig.json')
     catalog=read(root/'examples/index.json')
-    assert len({e['id'] for e in catalog})==len(catalog)==18
-    assert [e['number'] for e in catalog]==[8,9,10,12,13,14,16,17,21,23,25,26,27,28,30,31,32,35]
+    assert len({e['id'] for e in catalog})==len(catalog)==26
+    assert [e['number'] for e in catalog]==[8,9,10,12,13,14,16,17,21,23,25,26,27,28,30,31,32,35,36,37,38,39,40,41,42,43]
     assert {x.stem for x in (root/'examples').glob('*.json')}=={'index',*(e['id'] for e in catalog)}
     assert not list((root/'recipes').glob('*.json'))
     def generate(path,*args):
@@ -85,6 +85,7 @@ def run():
         for e in catalog:
             name=e['id']
             sample=read(root/e['path']);check(sample)
+            if e['solver']=='physics':continue  # solved again in test_physics.py
             clip=generate(folder/(name+'.json'),'--example',name)
             if e['solver']=='clip':
                 assert clip['controller']=='template' and clip['poses']==sample['poses']
@@ -132,6 +133,6 @@ def run():
     check_hands()
     subprocess.run([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'tests'],
                    cwd=root, check=True)
-    print('PASS | 18 examples | 7 cuts | 3 reconstruction budgets | BVH | custom poses | guards | motion check | finger follow')
+    print('PASS | 26 examples | 7 cuts | 3 reconstruction budgets | BVH | custom poses | guards | motion check | finger follow')
 
 if __name__=='__main__':run()
