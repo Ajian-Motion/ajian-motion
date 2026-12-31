@@ -50,6 +50,14 @@ const Physics=(()=>{
   }
   return {size,start,weight}
  }
+ function ring(n,every=3){
+  const size=Math.floor((n-1)/every)+4,start=new Int32Array(n),weight=F64(4*n);
+  for(let t=0;t<n;t++){
+   const i=Math.floor(t/every),u=t/every-i,v=1-u;
+   start[t]=i;weight.set([v*v*v/6,(3*u*u*u-6*u*u+4)/6,(3*v*v*v-6*v*v+4)/6,u*u*u/6],4*t)
+  }
+  return {size,start,weight}
+ }
  function evaluate(basis,c,width,out){
   const n=basis.start.length;
   for(let t=0;t<n;t++){
@@ -61,12 +69,12 @@ const Physics=(()=>{
 
  // Cholesky of a matrix whose every block of nz unknowns meets only itself and the four blocks before it.
  // Block p keeps nz rows of 5nz numbers: columns from block p-4 up to p. Three rows meet three rows at a time.
- function factor(B,nz,p){
-  const w=5*nz,R=p*nz*w,q0=Math.max(0,p-4);
+ function factor(B,nz,p,reach=4){
+  const w=(reach+1)*nz,R=p*nz*w,q0=Math.max(0,p-reach);
   for(let a=0;a<nz;a+=3){
    const i0=R+a*w,i1=i0+w,i2=i1+w;
    for(let q=q0;q<=p;q++){
-    const Q=q*nz*w,move=(p-q)*nz,own=(q-p+4)*nz,from=(q0-p+4)*nz;     // column c of row i sits at c, of row j at c+move
+    const Q=q*nz*w,move=(p-q)*nz,own=(q-p+reach)*nz,from=(q0-p+reach)*nz;     // column c of row i sits at c, of row j at c+move
     for(let b=0;b<(q<p?nz:a+1);b+=3){
      const j0=Q+b*w+move,j1=j0+w,j2=j1+w,c=own+b;
      let s00=B[i0+c],s01=B[i0+c+1],s02=B[i0+c+2],s10=B[i1+c],s11=B[i1+c+1],s12=B[i1+c+2],s20=B[i2+c],s21=B[i2+c+1],s22=B[i2+c+2];
@@ -90,15 +98,18 @@ const Physics=(()=>{
   }
   return true
  }
- function backsolve(B,nz,blocks,x){
-  const w=5*nz;
+ function forward(B,nz,blocks,x,reach=4){
+  const w=(reach+1)*nz;
   for(let p=0;p<blocks;p++)for(let a=0;a<nz;a++){
-   const r=(p*nz+a)*w,o=(p-4)*nz,end=4*nz+a;let s=x[p*nz+a];
+   const r=(p*nz+a)*w,o=(p-reach)*nz,end=reach*nz+a;let s=x[p*nz+a];
    for(let k=Math.max(0,-o);k<end;k++)s-=B[r+k]*x[o+k];
    x[p*nz+a]=s/B[r+end]
   }
+ }
+ function backward(B,nz,blocks,x,reach=4){
+  const w=(reach+1)*nz;
   for(let p=blocks-1;p>=0;p--)for(let a=nz-1;a>=0;a--){
-   const r=(p*nz+a)*w,o=(p-4)*nz,end=4*nz+a,v=x[p*nz+a]/=B[r+end];
+   const r=(p*nz+a)*w,o=(p-reach)*nz,end=reach*nz+a,v=x[p*nz+a]/=B[r+end];
    for(let k=Math.max(0,-o);k<end;k++)x[o+k]-=B[r+k]*v
   }
  }
@@ -206,16 +217,36 @@ const Physics=(()=>{
    }
   }
 
+  // How long each frame lasts (gap to the next one), and the weights of its three neighbours in an acceleration.
+  // With one length for all, these are exactly 1/dt/dt and 1, -2, 1.
+  function timing(plan){
+   const {n,dt,gravity,clock}=plan;
+   if(plan.time)return plan.time;
+   const time=plan.time={gravity,gap:F64(n).fill(dt),mid:F64(n).fill(dt),al:F64(n).fill(1/(dt*dt*gravity)),fore:F64(n).fill(1),back:F64(n).fill(1)};
+   if(clock)for(let t=0;t<n;t++)tick(time,t,clock[Math.min(t,n-2)],clock[Math.max(0,t-1)]);
+   return time
+  }
+  function tick(time,t,h,p){
+   time.gap[t]=h;time.mid[t]=.5*(h+p);time.al[t]=1/(h*p*time.gravity);time.fore[t]=2*p/(h+p);time.back[t]=2*h/(h+p)
+  }
+  // Clocks as unknowns: the logarithm of a frame's length runs straight from node to node. plan.pace holds the nodes x,
+  // which of them are free, and for each frame the node before it and the share of the next one. -1: a length that stays.
+  function dress(plan,x){
+   const {n,clock,pace:{node,share,length}}=plan,time=timing(plan);
+   for(let t=0;t<n-1;t++)clock[t]=node[t]<0?length[t]:Math.exp(x[node[t]]+(x[node[t]+1]-x[node[t]])*share[t]);
+   for(let t=0;t<n;t++)tick(time,t,clock[Math.min(t,n-2)],clock[Math.max(0,t-1)])
+  }
+
   // What the part beyond each joint needs from that joint in frame t: a force, and moments about the origin.
   // Units: body weights and metres. The first entry is what the whole body still lacks once the floor has pushed.
-  const need=F64(3*nj),moment=F64(9*nj),effort=F64(3*nj);
+  const need=F64(3*nj),moment=F64(9*nj),effort=F64(3*nj),hit=F64(3);
   function dynamics(S,plan,F,t){
-   const {P,MC,K0,K1,C}=S,al=1/(plan.dt*plan.dt*plan.gravity);
+   const {P,MC,K0,K1,C}=S,time=timing(plan),al=time.al[t],fore=time.fore[t],back=time.back[t];
    for(let j=0;j<nj;j++){
     const v=t*nj+j,p=3*v,k=9*v,b=9*(v-nj),g=9*j;
-    for(let i=0;i<3;i++)need[3*j+i]=al*(MC[p+3*nj+i]+MC[p-3*nj+i]-2*MC[p+i]);
+    for(let i=0;i<3;i++)need[3*j+i]=al*(fore*MC[p+3*nj+i]+back*MC[p-3*nj+i]-2*MC[p+i]);
     need[3*j+1]+=mass[j];
-    for(let i=0;i<3;i++)for(let l=0;l<3;l++)moment[g+3*i+l]=al*(K1[k+3*i+l]+K1[b+3*l+i]-2*K0[k+3*i+l]);
+    for(let i=0;i<3;i++)for(let l=0;l<3;l++)moment[g+3*i+l]=al*(fore*K1[k+3*i+l]+back*K1[b+3*l+i]-2*K0[k+3*i+l]);
     moment[g+1]+=MC[p];moment[g+4]+=MC[p+1];moment[g+7]+=MC[p+2]
    }
    for(let c=0;c<nc;c++){
@@ -224,6 +255,17 @@ const Physics=(()=>{
     for(let j=spot[c].j;j>=0;j=parent[j]){
      need[3*j]-=x;need[3*j+1]-=y;need[3*j+2]-=z;
      for(let i=0;i<3;i++){const u=C[o+i];moment[9*j+3*i]-=u*x;moment[9*j+3*i+1]-=u*y;moment[9*j+3*i+2]-=u*z}
+    }
+   }
+   if(plan.push){
+    const {impulse,j:joint,o}=plan.push,x=impulse[3*t]/time.mid[t],y=impulse[3*t+1]/time.mid[t],z=impulse[3*t+2]/time.mid[t];
+    if(x||y||z){
+     const v=t*nj+joint,r=9*v;
+     for(let i=0;i<3;i++)hit[i]=P[3*v+i]+S.R[r+3*i]*o[0]+S.R[r+3*i+1]*o[1]+S.R[r+3*i+2]*o[2];
+     for(let j=joint;j>=0;j=parent[j]){
+      need[3*j]-=x;need[3*j+1]-=y;need[3*j+2]-=z;
+      for(let i=0;i<3;i++){const u=hit[i];moment[9*j+3*i]-=u*x;moment[9*j+3*i+1]-=u*y;moment[9*j+3*i+2]-=u*z}
+     }
     }
    }
    for(let j=0;j<nj;j++){
@@ -241,7 +283,7 @@ const Physics=(()=>{
   const stiff=F64(nd).fill(2e-3);
   body.names.forEach((name,j)=>{if(/Arm|Shoulder|Hand/.test(name))stiff.fill(.5,first[j],first[j]+count[j])});
   // Weights of the soft requests. The laws of motion have their own weight, which grows as the solve goes on.
-  const soft={effort:.05,strain:80,floor:3e4,grip:400,clear:3e3,range:600,push:3e3,even:.1,ease:1e-5,apart:2e4,rush:1};
+  const soft={effort:.05,strain:80,floor:3e4,grip:400,clear:3e3,range:600,push:3e3,even:.1,ease:1e-5,apart:2e4,rush:1,close:1e-8};
   const MU=.9;
   // How far a sole's force lies outside the friction cone, squared. Smooth everywhere, also where a sole is unloaded.
   function outside(x,y,z){
@@ -267,55 +309,104 @@ const Physics=(()=>{
    return limbs[i].r+limbs[k].r-Math.sqrt((X[0]-Y[0])**2+(X[1]-Y[1])**2+(X[2]-Y[2])**2+1e-8)
   }
 
+  const ONE=F64(nj).fill(1),carried=F64(3);
+  // Something in the frame of a joint, as the world sees it now, and back.
+  const outward=(R,r,e,o)=>{for(let i=0;i<3;i++)carried[i]=R[r+3*i]*e[o]+R[r+3*i+1]*e[o+1]+R[r+3*i+2]*e[o+2];return carried};
+  // What the joints exert in frame t, each in its own frame. Needs dynamics() of the frame.
+  function pull(S,t,out,o=0){for(let j=0;j<nj;j++)for(let i=0,r=9*(t*nj+j);i<3;i++)out[o+3*j+i]=S.R[r+i]*effort[3*j]+S.R[r+3+i]*effort[3*j+1]+S.R[r+6+i]*effort[3*j+2]}
   function cost(S,q,F,plan,W){
-   const {n,dt,on,floor,rest,restW,key,keyW,still}=plan,{P,C}=S;
-   let total=0;
-   for(let t=1;t<n-1;t++){
-    dynamics(S,plan,F,t);
-    let e=0;
-    for(let i=0;i<3;i++){const a=need[i],b=effort[i];e+=W*(a*a+3*b*b)}
-    for(let j=1;j<nj;j++){
-     const s=plan.gravity/limit[j],x=s*effort[3*j],y=s*effort[3*j+1],z=s*effort[3*j+2],m=x*x+y*y+z*z,over=Math.sqrt(m+1e-8)-1;
-     e+=soft.effort*m;if(over>0)e+=soft.strain*over*over
-    }
-    for(let c=0;c<nc;c++){
-     const o=3*(t*nc+c),h=C[o+1]-floor[t*nc+c];
-     if(on[t*nc+c]){
-      e+=soft.floor*h*h;
-      e+=soft.push*outside(F[o],F[o+1],F[o+2]);
-      for(let i=0;i<3;i++)e+=soft.even*F[o+i]*F[o+i];
-      if(on[(t+1)*nc+c])for(let i=0;i<3;i++){const u=(C[o+3*nc+i]-C[o+i])/dt;e+=soft.grip*u*u}
-     }else if(h<0)e+=soft.floor*h*h
-    }
-    for(let j=0;j<nj;j++){const h=plan.clear[j]-P[3*(t*nj+j)+1];if(h>0)e+=soft.clear*h*h}
-    limbsAt(S,t);
-    for(const [i,k] of pairs){const d=overlap(i,k);if(d>0)e+=soft.apart*d*d}
-    for(const p of plan.holds){
-     const w=p.w[t];if(!w)continue;
-     at(S,t,p.a,p.ao,X);at(S,t,p.b,p.bo,Y);
-     e+=w*((X[0]-Y[0])**2+(X[1]-Y[1])**2+(X[2]-Y[2])**2)
-    }
-    e*=dt;
-    const hush=still[t]*still[t]/dt,ease=soft.ease/(dt*dt*dt);
-    for(let k=0,o=t*nd;k<nd;k++,o++){
-     const v=q[o],u=q[o+nd]-v,a=u-v+q[o-nd],r=v-rest[k],g=v-key[o],hi=v-high[k],lo=low[k]-v,rush=Math.abs(u)-fast[k]*dt;
-     e+=hush*u*u+ease*a*a+restW[k]*dt*r*r+keyW[o]*g*g;
-     if(rush>0)e+=soft.rush/dt*rush*rush;
-     if(hi>0)e+=soft.range*dt*hi*hi;else if(lo>0)e+=soft.range*dt*lo*lo
-    }
-    total+=e
-   }
+   let total=0;for(let t=1;t<plan.n-1;t++)total+=costAt(S,q,F,plan,W,t);
    return .5*total
   }
+  function costAt(S,q,F,plan,W,t){
+   const {on,floor,rest,restW,key,keyW,still,clock,aim,brake,muscle,price=ONE}=plan,{P,C}=S,time=timing(plan);
+   dynamics(S,plan,F,t);
+   const dt=time.gap[t],mid=time.mid[t],pause=clock?Math.sqrt(dt*mid):dt,fore=time.fore[t],back=time.back[t];
+   let e=0;
+   for(let i=0;i<3;i++){const a=need[i],b=effort[i];e+=W*(a*a+3*b*b)}
+   for(let j=1;j<nj;j++){
+    const s=plan.gravity/limit[j],x=s*effort[3*j],y=s*effort[3*j+1],z=s*effort[3*j+2],m=x*x+y*y+z*z,over=Math.sqrt(m+1e-8)-1;
+    if(muscle&&muscle[6*j]){
+     const r=9*(t*nj+j),R=S.R;
+     for(let k=0;k<3;k++){const u=R[r+k]*x+R[r+3+k]*y+R[r+6+k]*z;e+=soft.effort*muscle[6*j+2*k+(u<0?1:0)]*u*u}
+    }else e+=soft.effort*price[j]*m;
+    if(over>0)e+=soft.strain*over*over;
+    if(aim&&aim.w[t]){const v=t*nj+j,held=outward(S.R,9*v,aim.e,3*v);for(let i=0;i<3;i++){const u=s*(effort[3*j+i]-held[i]);e+=aim.w[t]*u*u}}
+   }
+   for(let c=0;c<nc;c++){
+    const o=3*(t*nc+c),h=C[o+1]-floor[t*nc+c];
+    if(on[t*nc+c]){
+     e+=soft.floor*h*h;
+     e+=soft.push*outside(F[o],F[o+1],F[o+2]);
+     for(let i=0;i<3;i++)e+=soft.even*F[o+i]*F[o+i];
+     if(on[(t+1)*nc+c])for(let i=0;i<3;i++){const u=(C[o+3*nc+i]-C[o+i])/pause;e+=soft.grip*u*u}
+    }else{
+     if(h<0)e+=soft.floor*h*h;
+     if(brake&&brake[t*nc+c])for(let i=0;i<3;i+=2){const u=(C[o+3*nc+i]-C[o+i])/pause;e+=brake[t*nc+c]*u*u}
+    }
+   }
+   for(let j=0;j<nj;j++){const h=plan.clear[j]-P[3*(t*nj+j)+1];if(h>0)e+=soft.clear*h*h}
+   limbsAt(S,t);
+   for(const [i,k] of pairs){const d=overlap(i,k);if(d>0)e+=soft.apart*d*d}
+   for(const p of plan.holds){
+    const w=p.w[t];if(!w)continue;
+    at(S,t,p.a,p.ao,X);at(S,t,p.b,p.bo,Y);
+    e+=w*((X[0]-Y[0])**2+(X[1]-Y[1])**2+(X[2]-Y[2])**2)
+   }
+   if(plan.ties)for(const p of plan.ties){const u=q[t*nd+p.a]-p.by[t]*q[t*nd+p.b]-p.base[t];e+=p.w[t]*u*u}
+   e*=mid;
+   const hush=still[t]*still[t]/dt,ease=clock?soft.ease*mid*(time.al[t]*plan.gravity)**2:soft.ease/(dt*dt*dt);
+   for(let k=0,o=t*nd;k<nd;k++,o++){
+    const v=q[o],u=q[o+nd]-v,a=fore*u-back*v+back*q[o-nd],r=v-rest[k],g=v-key[o],hi=v-high[k],lo=low[k]-v,rush=Math.abs(u)-fast[k]*dt;
+    e+=hush*u*u+ease*a*a+restW[k]*mid*r*r+keyW[o]*g*g;
+    if(rush>0)e+=soft.rush/dt*rush*rush;
+    if(hi>0)e+=soft.range*mid*hi*hi;else if(lo>0)e+=soft.range*mid*lo*lo
+   }
+   if(plan.wish)for(let i=0;i<2;i++){const o=3*t*nj+2*i,u=S.MC[o+3*nj]-S.MC[o]-plan.wish.v[2*t+i]*dt;e+=plan.wish.w[t]/dt*u*u}
+   return e
+  }
+
+  // Third differences of the control poses, a light hand on wobble between frames. pace: how fast time runs there.
+  const D3=[-1,3,-3,1];
+  function paces(plan,out){
+   const {clock,n}=plan;out.fill(plan.loop?(1/60/plan.dt)**5:1);
+   if(clock)for(let p=0;p<out.length;p++)out[p]=(1/60/length(plan,p))**5;
+   return out
+  }
+  const length=({clock,n},p)=>(clock[Math.min(3*p,n-2)]+clock[Math.min(3*p+1,n-2)]+clock[Math.min(3*p+2,n-2)])/3;
 
   // One solve. Yields often, so a page can keep drawing while it runs.
-  function* solve(plan,guess,{stages=[[30,8],[1000,10],[30000,40]],enough=1e-3,forces=null,watch=null,slope=false}={}){
-   const {n,dt,on,floor,ref}=plan,{into,sign,nz:real}=reduction(plan.mirror),nz=3*Math.ceil(real/3),T3=3*nz,W5=5*nz;
-   const basis=spline(n),nk=basis.size,m=nk*nz,al=1/(dt*dt*plan.gravity);
+  function* solve(plan,guess,{stages=[[30,8],[1000,10],[30000,40]],enough=1e-3,forces=null,control=null,watch=null,slope=false}={}){
+   const {n,on,floor,ref,loop,ends,aim,clock,pace:clocks}=plan,{into,sign,nz:real}=reduction(plan.mirror),nz=3*Math.ceil(real/3),T3=3*nz,time=timing(plan),{gap,mid,al,fore,back}=time;
+   const tied=loop||ends,basis=tied?ring(n):spline(n),nk=basis.size,blocks=loop?loop.blocks:ends?ends.last-ends.first+1:nk,reach=loop?blocks-1:4,W5=(reach+1)*nz,m=blocks*nz;
+   // In a loop the control poses beyond the last are the first ones again, seen in a mirror and further along.
+   // Between two fixed ends the first poses are given, and so are the last, except that they may slide along the floor.
+   const home=new Int32Array(nk*nz),sense=F64(nk*nz).fill(1),lead0=ends?ends.first:0;
+   for(let p=0;p<nk;p++)for(let a=0;a<nz;a++){
+    const w=loop?Math.floor(p/blocks):0;let k=a,s=1;
+    for(let i=0;i<w;i++){s*=loop.sign[k];k=loop.twin[k]}
+    home[p*nz+a]=(p-w*blocks)*nz+k;sense[p*nz+a]=s;
+    if(ends)home[p*nz+a]=p<ends.first?-1:p<ends.last?(p-ends.first)*nz+a:ends.free.includes(a)?(ends.last-ends.first)*nz+a:-1
+   }
+   const unroll=c=>{
+    if(loop)for(let p=blocks;p<nk;p++)for(let k=0;k<nd;k++)c[p*nd+k]=loop.sign[k]*c[(p-blocks)*nd+loop.twin[k]]+loop.shift[k];
+    if(ends){
+     const {first:a,last:b,base,free}=ends;c.set(base.subarray(0,a*nd));
+     for(let p=b;p<nk;p++)for(let k=0;k<nd;k++)if(!free.includes(k))c[p*nd+k]=base[p*nd+k];else if(p>b)c[p*nd+k]=c[b*nd+k]+base[p*nd+k]-base[b*nd+k]
+    }
+    return c
+   };
    const c=F64(nk*nd),trial=F64(nk*nd),q=F64(n*nd),q1=F64(n*nd),F=F64(3*n*nc),F1=F64(3*n*nc);
    const B=F64(m*W5),work=F64(m*W5),diagonal=F64(m),g=F64(m),step=F64(m),dz=F64(n*nz),dF=F64(3*n*nc),part=F64(3*nc);
    let S=state(n),S1=state(n);
-   fit(basis,guess,c);evaluate(basis,c,nd,q);place(S,q,ref);
+   const wide=F64(nk*nz);
+   // Free clocks: their place among the unknowns, the border D they add to the banded system, and their own corner E.
+   const x=clocks?Float64Array.from(clocks.x):F64(0),x1=x.slice(),seat=Int32Array.from(x,(_,i)=>clocks.free[i]?clocks.free.slice(0,i).reduce((a,b)=>a+b,0):-1),all=seat.reduce((a,b)=>Math.max(a,b+1),0);let nx=all;
+   const D=Array.from({length:all},()=>F64(m)),Z=Array.from({length:all},()=>F64(m)),E=F64(all*all),E1=F64(all*all),gx=F64(all),dx=F64(all),dh=F64(n),cq=F64(2*T3),cf=F64(6*nc),cc=F64(3),cg=F64(2),bend2=[0,1].map(()=>({need:F64(3),effort:F64(3*nj)}));
+   if(clocks)dress(plan,x);
+   // How the length of frame t follows the clocks, as pairs of seat and slope.
+   const reins=t=>{const i=clocks.node[t],u=clocks.share[t],h=clock[t];return i<0?[]:[[seat[i],h*(1-u)],[seat[i+1],h*u]].filter(([k,v])=>k>=0&&v)};
+   if(control)c.set(control.subarray(0,Math.min(control.length,c.length)));else fit(basis,guess,c);unroll(c);evaluate(basis,c,nd,q);place(S,q,ref);
    for(let t=0;t<n;t++){
     let k=0;for(let i=0;i<nc;i++)k+=on[t*nc+i];
     for(let i=0;i<nc;i++)if(on[t*nc+i]){if(forces)for(let l=0;l<3;l++)F[3*(t*nc+i)+l]=forces[3*(t*nc+i)+l];else F[3*(t*nc+i)+1]=1/k}
@@ -332,7 +423,7 @@ const Physics=(()=>{
     return {cols,where}
    });
    const small=F64(NF*NF),beyond=new Int32Array(NF),loaded=[...new Set(spot.flatMap(s=>s.path))];
-   const G=F64(3*T3),H=F64(3*T3),index=new Int32Array(T3),line=F64(T3),used=new Int32Array(T3),row=F64(nz),M1=F64(9),M2=F64(9),arm=F64(9);
+   const G=F64(3*T3),H=F64(3*T3),index=new Int32Array(T3),line=F64(T3),used=new Int32Array(T3),row=F64(nz),M1=F64(9),M2=F64(9),arm=F64(9),way=F64(2*T3);
    // Adds scale * rows' rows to the local matrix.
    function gather(rows,right,size){
     for(let a=0;a<size;a++){
@@ -342,7 +433,10 @@ const Physics=(()=>{
      for(let b=a;b<size;b++)Aqq[o+index[b]]+=x*right[b]+y*right[T3+b]+z*right[2*T3+b]
     }
    }
-   function single(size,r){
+   // r: what the row lacks. rh and rp: how that changes with the length of this frame and of the one before, beyond
+   // what holds for every request that is weighted with time.
+   function single(size,r,rh=0,rp=0){
+    if(rh||rp){for(let a=0;a<size;a++){cq[used[a]]+=line[a]*rh;cq[T3+used[a]]+=line[a]*rp}cc[0]+=rh*rh;cc[1]+=rh*rp;cc[2]+=rp*rp}
     for(let a=0;a<size;a++){
      const x=line[a],i=used[a];bq[i]+=x*r;
      for(let b=a;b<size;b++)Aqq[i*T3+used[b]]+=x*line[b]
@@ -374,21 +468,31 @@ const Physics=(()=>{
     arm[0]=arm[4]=arm[8]=0;arm[1]=z;arm[2]=-y;arm[3]=-z;arm[5]=x;arm[6]=y;arm[7]=-x
    }
    // Weights and weighted lacks of three rows: a law for the whole body, a request at every other joint.
-   const hold=F64(9);
+   const hold=F64(9),{muscle,wish,price:fee=ONE}=plan;let frame=0,turned=S.R,dt=plan.dt,aimed=0;
    function weigh(j,W,pass){
-    if(j){
+    if(j&&muscle&&muscle[6*j]){
+     const s=plan.gravity/limit[j],x=s*effort[3*j],y=s*effort[3*j+1],z=s*effort[3*j+2],size=Math.sqrt(x*x+y*y+z*z+1e-8),over=Math.max(0,size-1),pay=soft.strain*over/size,k=over>0?soft.strain/(size*size*size):0,r=frame+9*j;
+     let a=pay+k*x*x,b=k*x*y,c=k*x*z,d=pay+k*y*y,e=k*y*z,f=pay+k*z*z,l0=pay*x,l1=pay*y,l2=pay*z;
+     for(let i=0;i<3;i++){const p=turned[r+i],q=turned[r+3+i],v=turned[r+6+i],u=p*x+q*y+v*z,w=soft.effort*muscle[6*j+2*i+(u<0?1:0)];a+=w*p*p;b+=w*p*q;c+=w*p*v;d+=w*q*q;e+=w*q*v;f+=w*v*v;l0+=w*u*p;l1+=w*u*q;l2+=w*u*v}
+     const h=dt*s*s,g=dt*s;hold[0]=h*a;hold[1]=h*b;hold[2]=h*c;hold[3]=h*d;hold[4]=h*e;hold[5]=h*f;hold[6]=g*l0;hold[7]=g*l1;hold[8]=g*l2
+    }else if(j){
      const s=plan.gravity/limit[j],x=s*effort[3*j],y=s*effort[3*j+1],z=s*effort[3*j+2],size=Math.sqrt(x*x+y*y+z*z+1e-8),over=Math.max(0,size-1);
-     const e=dt*s*s*(soft.effort+soft.strain*over/size),k=over>0?dt*s*s*soft.strain/(size*size*size):0,l=dt*s*(soft.effort+soft.strain*over/size);
+     const pay=soft.effort*fee[j]+soft.strain*over/size,e=dt*s*s*pay,k=over>0?dt*s*s*soft.strain/(size*size*size):0,l=dt*s*pay;
      hold[0]=e+k*x*x;hold[1]=k*x*y;hold[2]=k*x*z;hold[3]=e+k*y*y;hold[4]=k*y*z;hold[5]=e+k*z*z;hold[6]=l*x;hold[7]=l*y;hold[8]=l*z
     }else{
      const w=(pass?1:3)*W*dt,lacks=pass?need:effort;
      hold[0]=hold[3]=hold[5]=w;hold[1]=hold[2]=hold[4]=0;
      for(let i=0;i<3;i++)hold[6+i]=w*lacks[i]
     }
+    if(j&&aimed){
+     const s=plan.gravity/limit[j],w=aimed*dt*s*s,held=outward(turned,frame+9*j,aim.e,frame/3+3*j);
+     hold[0]+=w;hold[3]+=w;hold[5]+=w;for(let i=0;i<3;i++)hold[6+i]+=w*(effort[3*j+i]-held[i])
+    }
    }
+   const enterFrame=(S,t)=>{frame=9*t*nj;turned=S.R;dt=mid[t];aimed=aim?aim.w[t]:0};
    // The forces of one frame on their own: their matrix AFF and slope bF. Needs dynamics() of the frame.
    function burden(S,F,t,W,nf){
-    const {P,C,MC}=S;
+    const {P,C,MC}=S;enterFrame(S,t);
     AFF.fill(0,0,nf*nf);bF.fill(0,0,nf);
     for(const j of loaded)for(let pass=0;pass<(j?1:2);pass++){
      const v=3*t*nj+3*j,at=j?P:MC,ox=at[v],oy=at[v+1],oz=at[v+2];
@@ -440,7 +544,7 @@ const Physics=(()=>{
       burden(S,F,t,W,nf);split(small,nf);
       let gain=0;
       for(let i=0;i<nf;i++){let s=-bF[i];for(let k=0;k<i;k++)s-=small[i*nf+k]*part[k];part[i]=s/small[i*nf+i];gain+=part[i]*part[i]}
-      if(gain<1e-8)break;
+      if(gain<soft.close)break;
       for(let i=nf-1;i>=0;i--){let s=part[i];for(let k=i+1;k<nf;k++)s-=small[k*nf+i]*part[k];part[i]=s/small[i*nf+i]}
       need0.set(need.subarray(0,3));effort0.set(effort);
       for(let i=0;i<nf;i++)F[slot[i]]+=part[i];
@@ -469,9 +573,14 @@ const Physics=(()=>{
     for(let i=0;i<3;i++)e+=W*((need0[i]+u*dNeed[i])*dNeed[i]+3*(effort0[i]+u*dEffort[i])*dEffort[i]);
     for(const j of loaded){
      if(!j)continue;
-     const s=plan.gravity/limit[j];let m=1e-8,v=0;
+     const s=plan.gravity/limit[j],own=muscle&&muscle[6*j];let m=1e-8,v=0;
      for(let i=3*j;i<3*j+3;i++){const x=s*(effort0[i]+u*dEffort[i]);m+=x*x;v+=x*s*dEffort[i]}
-     const size=Math.sqrt(m);e+=(soft.effort+(size>1?soft.strain*(size-1)/size:0))*v
+     const size=Math.sqrt(m),extra=size>1?soft.strain*(size-1)/size:0;
+     if(own){
+      const r=frame+9*j;e+=extra*v;
+      for(let i=0;i<3;i++){let a=0,b=0;for(let l=0;l<3;l++){const p=s*turned[r+3*l+i];a+=p*(effort0[3*j+l]+u*dEffort[3*j+l]);b+=p*dEffort[3*j+l]}e+=soft.effort*muscle[6*j+2*i+(a<0?1:0)]*a*b}
+     }else e+=(soft.effort*fee[j]+extra)*v;
+     if(aimed){const held=outward(turned,frame+9*j,aim.e,frame/3+3*j);for(let i=0;i<3;i++)e+=aimed*s*s*(effort0[3*j+i]+u*dEffort[3*j+i]-held[i])*dEffort[3*j+i]}
     }
     for(let k=0;k<nf;k+=3){
      const o=slot[k],back=1-u,dx=part[k],dy=part[k+1],dz=part[k+2],x=F[o]-back*dx,y=F[o+1]-back*dy,z=F[o+2]-back*dz;
@@ -482,12 +591,26 @@ const Physics=(()=>{
     return e*dt
    }
 
+   // How the cost of a frame, and what its joints lack, change with its own length and with the one before. By small nudges.
+   function nudge(t,W){
+    const h=clock[t],p=clock[t-1],d=3e-6*h,at=(a,b)=>{tick(time,t,h+a*d,p+b*d);return .5*costAt(S,q,F,plan,W,t)};
+    for(let k=0;k<2;k++){
+     const {need:n1,effort:e1}=bend2[k],up=at(1-k,k);n1.set(need.subarray(0,3));e1.set(effort);
+     const down=at(k-1,-k);for(let i=0;i<3;i++)n1[i]=(n1[i]-need[i])/(2*d);for(let i=0;i<3*nj;i++)e1[i]=(e1[i]-effort[i])/(2*d);
+     cg[k]=(up-down)/(2*d)
+    }
+    tick(time,t,h,p);cc.fill(0);worthy=.5*costAt(S,q,F,plan,W,t)
+   }
+   let worthy=0;
+   let paced=false;
    function assemble(t,W){
     const {P,A,MC,K0,K1,C}=S;
-    dynamics(S,plan,F,t);
+    paced=nx>0&&(clocks.node[t]>=0||clocks.node[t-1]>=0);if(paced){nudge(t,W);cq.fill(0);cf.fill(0)}
+    dynamics(S,plan,F,t);enterFrame(S,t);
     Aqq.fill(0);bq.fill(0);
+    const ahead=al[t]*fore[t],behind=al[t]*back[t],here=-2*al[t],h=gap[t];
     const nf=touching(t);
-    AqF.fill(0,0,nf*T3);
+    AqF.fill(0,0,nf*T3);way.fill(0);
     for(let j=0;j<nj;j++){
      const {cols,where}=columns[j],d=cols.length,size=3*d,passes=j?1:2;
      for(let s=0;s<3;s++)for(let a=0;a<d;a++)index[s*d+a]=s*nz+cols[a];
@@ -505,7 +628,7 @@ const Physics=(()=>{
        const w1=(s<0?K[k+3]:K[k+1])-ox*sy-cx*py,w2=(s<0?K[k+6]:K[k+2])-ox*sz-cx*pz;
        const w3=(s<0?K[k+1]:K[k+3])-oy*sx-cy*px,w5=(s<0?K[k+7]:K[k+5])-oy*sz-cy*pz;
        const w6=(s<0?K[k+2]:K[k+6])-oz*sx-cz*px,w7=(s<0?K[k+5]:K[k+7])-oz*sy-cz*py;
-       const f=s?al:-2*al;
+       const f=s>0?ahead:s?behind:here;
        M1[0]=f*(w4+w8);M1[1]=-f*w3;M1[2]=-f*w6;
        M1[3]=-f*w1;M1[4]=f*(w0+w8);M1[5]=-f*w7;
        M1[6]=-f*w2;M1[7]=-f*w5;M1[8]=f*(w0+w4);
@@ -529,7 +652,7 @@ const Physics=(()=>{
          z=col+where[into[2]];G[z]+=ly;G[T3+z]-=lx
         }else{
          if(into[0]>=0)H[col+where[into[0]]]+=f;
-         H[T3+col+where[into[1]]]+=f;H[2*T3+col+where[into[2]]]+=f
+         H[T3+col+where[into[1]]]+=f;H[2*T3+col+where[into[2]]]+=f;if(wish&&s>=0){way[index[col+where[into[0]]]]+=s||-1;way[T3+index[col+where[into[2]]]]+=s||-1}
         }
         kk=3
        }
@@ -539,11 +662,19 @@ const Physics=(()=>{
         let gx=M1[0]*ax+M1[1]*ay+M1[2]*az,gy=M1[3]*ax+M1[4]*ay+M1[5]*az,gz=M1[6]*ax+M1[7]*ay+M1[8]*az;
         if(!j){
          const mx=ay*bz-az*by,my=az*bx-ax*bz,mz=ax*by-ay*bx;     // how the mass centre moves
-         H[z]+=f*mx;H[T3+z]+=f*my;H[2*T3+z]+=f*mz;
+         H[z]+=f*mx;H[T3+z]+=f*my;H[2*T3+z]+=f*mz;if(wish&&s>=0){way[index[z]]+=(s||-1)*mx;way[T3+index[z]]+=(s||-1)*mz}
          if(!s){gx-=my*fz-mz*fy;gy-=mz*fx-mx*fz;gz-=mx*fy-my*fx}
         }
         G[z]+=gx;G[T3+z]+=gy;G[2*T3+z]+=gz
        }
+      }
+     }
+     if(j&&(aimed||muscle&&muscle[6*j])){                       // these are measured in the frame of the joint, which turns
+      const x=effort[3*j],y=effort[3*j+1],z=effort[3*j+2];
+      for(const i of chain0[j])for(let kk=first[i]+(i?0:3);kk<first[i]+count[i];kk++){
+       const zz=into[kk];if(zz<0)continue;
+       const u=3*(t*nd+kk),e=sign[kk],ax=e*A[u],ay=e*A[u+1],az=e*A[u+2],c=d+where[zz];
+       G[c]+=y*az-z*ay;G[T3+c]+=z*ax-x*az;G[2*T3+c]+=x*ay-y*ax
       }
      }
      for(let pass=0;pass<passes;pass++){
@@ -557,6 +688,12 @@ const Physics=(()=>{
        bq[index[a]]+=x*rx+y*ry+z*rz
       }
       gather(Q,V,size);
+      if(paced)for(let k=0;k<2;k++){
+       const e=pass?bend2[k].need:bend2[k].effort,g=pass?bend2[1].need:bend2[1].effort,o=pass?0:3*j,e0=e[o],e1=e[o+1],e2=e[o+2],c=k*T3;
+       for(let a=0;a<size;a++)cq[c+index[a]]+=V[a]*e0+V[T3+a]*e1+V[2*T3+a]*e2;
+       const v0=w0*e0+w1*e1+w2*e2,v1=w1*e0+w3*e1+w4*e2,v2=w2*e0+w4*e1+w5*e2;
+       cc[2*k]+=v0*e0+v1*e1+v2*e2;if(!k)cc[1]+=v0*g[o]+v1*g[o+1]+v2*g[o+2]
+      }
       // The same rows as seen by the forces on the soles beyond this joint.
       for(let k=0;k<nf;k+=3){
        const i=slot[k]/3|0;
@@ -565,27 +702,35 @@ const Physics=(()=>{
        for(let l=0;l<3;l++){
         const x=arm[l],y=arm[3+l],z=arm[6+l],o=(k+l)*T3;
         const wx=w0*x+w1*y+w2*z,wy=w1*x+w3*y+w4*z,wz=w2*x+w4*y+w5*z;
+        if(paced)for(let v=0;v<2;v++){const e=pass?bend2[v].need:bend2[v].effort,r=pass?0:3*j;cf[v*NF+k+l]+=wx*e[r]+wy*e[r+1]+wz*e[r+2]}
         for(let a=0;a<size;a++)AqF[o+index[a]]+=wx*Q[a]+wy*Q[T3+a]+wz*Q[2*T3+a]
        }
       }
      }
     }
     burden(S,F,t,W,nf);
+    if(wish)for(let k=0;k<2;k++){
+     const s=Math.sqrt(wish.w[t]/h),o=3*t*nj+2*k,r=s*(MC[o+3*nj]-MC[o]-wish.v[2*t+k]*h),r0=r/(4*dt);let size=0;
+     for(let i=nz;i<T3;i++)if(way[k*T3+i]!==0){line[size]=s*way[k*T3+i];used[size++]=i}
+     single(size,r,paced?-r/(2*h)-s*wish.v[2*t+k]-r0:0,paced?-r0:0)
+    }
     // Soles: rest on the floor, stay put, push and never pull, keep inside the friction cone.
     for(let i=0;i<nc;i++){
-     const o=3*(t*nc+i),h=C[o+1]-floor[t*nc+i],down=on[t*nc+i];
-     if(down||h<0){along(t,spot[i].j,C[o],C[o+1],C[o+2],0,1,0,Math.sqrt(soft.floor*dt));single(take(1,0),Math.sqrt(soft.floor*dt)*h)}
-     if(down&&on[(t+1)*nc+i])for(let l=0;l<3;l++){
-      const s=Math.sqrt(soft.grip/dt),u=o+3*nc;
+     const o=3*(t*nc+i),up=C[o+1]-floor[t*nc+i],down=on[t*nc+i];
+     if(down||up<0){along(t,spot[i].j,C[o],C[o+1],C[o+2],0,1,0,Math.sqrt(soft.floor*dt));single(take(1,0),Math.sqrt(soft.floor*dt)*up)}
+     // brake: how much a sole point about to land minds moving along the floor.
+     const firm=down&&on[(t+1)*nc+i],mind=firm?soft.grip:!down&&plan.brake?plan.brake[t*nc+i]:0;
+     if(mind)for(let l=0;l<3;l+=firm?1:2){
+      const s=Math.sqrt(mind/h),u=o+3*nc;
       along(t,spot[i].j,C[o],C[o+1],C[o+2],+(l===0),+(l===1),+(l===2),-s);
       const size=take(1,0);
       along(t+1,spot[i].j,C[u],C[u+1],C[u+2],+(l===0),+(l===1),+(l===2),s);
-      single(take(2,size),s*(C[u+l]-C[o+l]))
+      const r=s*(C[u+l]-C[o+l]),r0=r/(4*dt);single(take(2,size),r,paced?-r/(2*h)-r0:0,paced?-r0:0)
      }
     }
     for(let j=0;j<nj;j++){
-     const v=3*(t*nj+j),h=plan.clear[j]-P[v+1];
-     if(h>0){const s=Math.sqrt(soft.clear*dt);along(t,j,P[v],P[v+1],P[v+2],0,-1,0,s);single(take(1,0),s*h)}
+     const v=3*(t*nj+j),up=plan.clear[j]-P[v+1];
+     if(up>0){const s=Math.sqrt(soft.clear*dt);along(t,j,P[v],P[v+1],P[v+2],0,-1,0,s);single(take(1,0),s*up)}
     }
     limbsAt(S,t);
     for(const [i,k] of pairs){
@@ -603,31 +748,56 @@ const Physics=(()=>{
       single(take(1,0),s*(X[l]-Y[l]))
      }
     }
+    if(plan.ties)for(const p of plan.ties){
+     if(!p.w[t])continue;const s=Math.sqrt(p.w[t]*dt);if(into[p.a]>=0)row[into[p.a]]+=s*sign[p.a];if(into[p.b]>=0)row[into[p.b]]-=s*p.by[t]*sign[p.b];
+     single(take(1,0),s*(q[t*nd+p.a]-p.by[t]*q[t*nd+p.b]-p.base[t]))
+    }
     // Each unknown on its own: range, rest, key poses, stillness, ease and top speed.
-    const calm=plan.still[t]*plan.still[t]/dt,ease=soft.ease/(dt*dt*dt);
+    const calm=plan.still[t]*plan.still[t]/h,ease=plan.clock?soft.ease*dt*(al[t]*plan.gravity)**2:soft.ease/(dt*dt*dt),up=fore[t],un=back[t];
     for(let k=0,o=t*nd;k<nd;k++,o++){
      const z=into[k];if(z<0)continue;
-     const v=q[o],u=q[o+nd]-v,a=u-v+q[o-nd],s=sign[k],i=z,j=nz+z,l=2*nz+z;
+     const v=q[o],u=q[o+nd]-v,a=up*u-un*v+un*q[o-nd],s=sign[k],i=z,j=nz+z,l=2*nz+z;
      let d=plan.restW[k]*dt+plan.keyW[o],b=plan.restW[k]*dt*(v-plan.rest[k])+plan.keyW[o]*(v-plan.key[o]);
      if(v>high[k]){d+=soft.range*dt;b+=soft.range*dt*(v-high[k])}
      else if(v<low[k]){d+=soft.range*dt;b+=soft.range*dt*(v-low[k])}
-     const rush=Math.abs(u)-fast[k]*dt,brake=rush>0?soft.rush/dt:0,hush=calm+brake,pull=calm*u+brake*Math.sign(u)*rush;
-     Aqq[j*T3+j]+=d+hush+4*ease;Aqq[l*T3+l]+=hush+ease;Aqq[i*T3+i]+=ease;
-     Aqq[j*T3+l]-=hush+2*ease;Aqq[i*T3+j]-=2*ease;Aqq[i*T3+l]+=ease;
-     bq[j]+=s*(b-pull-2*ease*a);bq[l]+=s*(pull+ease*a);bq[i]+=s*ease*a
+     const rush=Math.abs(u)-fast[k]*h,brake=rush>0?soft.rush/h:0,hush=calm+brake,pull=calm*u+brake*Math.sign(u)*rush;
+     Aqq[j*T3+j]+=d+hush+4*ease;Aqq[l*T3+l]+=hush+ease*up*up;Aqq[i*T3+i]+=ease*un*un;
+     Aqq[j*T3+l]-=hush+2*ease*up;Aqq[i*T3+j]-=2*ease*un;Aqq[i*T3+l]+=ease*up*un;
+     bq[j]+=s*(b-pull-2*ease*a);bq[l]+=s*(pull+ease*up*a);bq[i]+=s*ease*un*a
     }
+    if(paced)border(t,nf);
     return nf
+   }
+   // The rest of the two extra columns and their corner: every weight that grows with time, and the light hand on
+   // acceleration. All of it as squares of first changes, or the clocks would look far stiffer than they are.
+   function border(t,nf){
+    const h=clock[t],p=clock[t-1],s=h+p,w=1/(4*dt),e=soft.ease*dt;
+    for(let k=0;k<2;k++){for(let i=0;i<T3;i++)cq[k*T3+i]+=w*bq[i];for(let i=0;i<nf;i++)cf[k*NF+i]+=w*bF[i]}
+    cc[0]+=2*w*cg[0]-2*w*w*worthy;cc[1]+=w*(cg[0]+cg[1])-2*w*w*worthy;cc[2]+=2*w*cg[1]-2*w*w*worthy;
+    const A0=2/(p*s),A1=-2/(h*p),A2=2/(h*s),by=[[-2/(p*s*s),2/(h*h*p),-2*(2*h+p)/(h*h*s*s)],[-2*(h+2*p)/(p*p*s*s),2/(h*p*p),-2/(h*s*s)]];
+    for(let k=0;k<nd;k++){
+     const z=into[k];if(z<0)continue;
+     const o=t*nd+k,u=q[o-nd],v=q[o],y=q[o+nd],a=A0*u+A1*v+A2*y;
+     const b=by.map(b=>b[0]*u+b[1]*v+b[2]*y);
+     for(let c=0;c<2;c++){const f=c*T3+z,g=e*sign[k]*b[c];cq[f]+=g*A0;cq[f+nz]+=g*A1;cq[f+2*nz]+=g*A2}
+     cc[0]+=e*b[0]*b[0];cc[1]+=e*b[0]*b[1];cc[2]+=e*b[1]*b[1]
+    }
    }
    const weighed=F64(3*T3);
 
+   const enter=(i,j,v,twice)=>{if(i<j){const k=i;i=j;j=k}const p=Math.floor(i/nz),q=Math.floor(j/nz);B[i*W5+(q-p+reach)*nz+j-q*nz]+=twice?2*v:v};
    // Solve the forces of a frame away, then hand what is left to the control poses around it.
    function reduce(t,nf){
     let keep=kept[t];
     if(nf){
-     if(!keep||keep.nf!==nf)keep=kept[t]={nf,L:F64(nf*nf),Y:F64(T3*nf),y:F64(nf),slot:slot.slice(0,nf)};
-     const {L,Y,y}=keep;
+     if(!keep||keep.nf!==nf)keep=kept[t]={nf,L:F64(nf*nf),Y:F64(T3*nf),y:F64(nf),c:F64(2*nf),slot:slot.slice(0,nf)};
+     const {L,Y,y,c}=keep;c.fill(0);
      split(L,nf);
      for(let i=0;i<nf;i++){let s=bF[i];for(let k=0;k<i;k++)s-=L[i*nf+k]*y[k];y[i]=s/L[i*nf+i]}
+     if(paced){
+      for(let v=0;v<2;v++)for(let i=0,o=v*nf;i<nf;i++){let s=cf[v*NF+i];for(let k=0;k<i;k++)s-=L[i*nf+k]*c[o+k];c[o+i]=s/L[i*nf+i];cg[v]-=c[o+i]*y[i]}
+      for(let i=0;i<nf;i++){cc[0]-=c[i]*c[i];cc[1]-=c[i]*c[nf+i];cc[2]-=c[nf+i]*c[nf+i]}
+     }
      for(let a=0;a<T3;a+=3){
       const o=a*nf,o1=o+nf,o2=o1+nf;let b0=0,b1=0,b2=0;
       for(let i=0;i<nf;i++){
@@ -647,7 +817,9 @@ const Physics=(()=>{
        Aqq[u]-=s00;Aqq[u1]-=s01;Aqq[u2]-=s02;Aqq[u+1]-=s10;Aqq[u1+1]-=s11;Aqq[u2+1]-=s12;Aqq[u+2]-=s20;Aqq[u1+2]-=s21;Aqq[u2+2]-=s22
       }
      }
+     if(paced)for(let a=0;a<T3;a++){let s=0,r=0;for(let i=0,o=a*nf;i<nf;i++){s+=Y[o+i]*c[i];r+=Y[o+i]*c[nf+i]}cq[a]-=s;cq[T3+a]-=r}
     }else kept[t]=null;
+    if(paced)frameBorder(t);
     for(let a=0;a<T3;a++)for(let b=a+1;b<T3;b++)Aqq[b*T3+a]=Aqq[a*T3+b];
     const s0=basis.start[t-1],w=(s,p)=>{const i=p-(basis.start[t-1+s]-s0);return i<0||i>3?0:basis.weight[4*(t-1+s)+i]};
     const zz=nz*nz;
@@ -660,31 +832,95 @@ const Physics=(()=>{
     }
     for(let p=0;p<5;p++){
      const e0=w(0,p),e1=w(1,p),e2=w(2,p);if(!e0&&!e1&&!e2)continue;
-     for(let a=0;a<nz;a++)g[(s0+p)*nz+a]+=e0*bq[a]+e1*bq[nz+a]+e2*bq[2*nz+a];
-     for(let r=0;r<=p;r++)for(let a=0;a<nz;a++){
-      const u=((s0+p)*nz+a)*W5+(r-p+4)*nz,o=r*zz+a*nz,o1=o+5*zz,o2=o1+5*zz,end=r===p?a+1:nz;
-      for(let b=0;b<end;b++)B[u+b]+=e0*half[o+b]+e1*half[o1+b]+e2*half[o2+b]
+     const plain=i=>!tied||ends&&i>=ends.first&&i<ends.last,at=s0+p-lead0;
+     if(!plain(s0+p)){
+      for(let a=0;a<nz;a++){
+       const u=(s0+p)*nz+a,i=home[u],s=sense[u];if(i<0)continue;g[i]+=s*(e0*bq[a]+e1*bq[nz+a]+e2*bq[2*nz+a]);
+       for(let r=0;r<=p;r++){
+        const o=r*zz+a*nz,o1=o+5*zz,o2=o1+5*zz,end=r===p?a+1:nz;
+        for(let b=0;b<end;b++){const v=(s0+r)*nz+b,j=home[v];if(j>=0)enter(i,j,s*sense[v]*(e0*half[o+b]+e1*half[o1+b]+e2*half[o2+b]),i===j&&(r!==p||a!==b))}
+       }
+      }
+      continue
+     }
+     for(let a=0;a<nz;a++)g[at*nz+a]+=e0*bq[a]+e1*bq[nz+a]+e2*bq[2*nz+a];
+     for(let r=0;r<=p;r++){
+      if(!plain(s0+r))continue;
+      for(let a=0;a<nz;a++){
+       const u=(at*nz+a)*W5+(r-p+reach)*nz,o=r*zz+a*nz,o1=o+5*zz,o2=o1+5*zz,end=r===p?a+1:nz;
+       for(let b=0;b<end;b++)B[u+b]+=e0*half[o+b]+e1*half[o1+b]+e2*half[o2+b]
+      }
      }
     }
    }
-   // How the forces of every frame follow a change of pose.
+   // From one frame to the border of the whole system.
+   function frameBorder(t){
+    const own=[reins(t),reins(t-1)],s0=basis.start[t-1];
+    for(let v=0;v<2;v++)for(const [k,by] of own[v]){
+     gx[k]+=by*cg[v];
+     for(let u=0;u<2;u++)for(const [l,too] of own[u])E[k*nx+l]+=by*too*cc[u+v];
+     for(let s=0;s<3;s++)for(let i=0;i<4;i++){
+      const p=(basis.start[t-1+s]+i)*nz,e=by*basis.weight[4*(t-1+s)+i];if(!e)continue;
+      for(let a=0;a<nz;a++){const j=home[p+a];if(j>=0)D[k][j]+=e*sense[p+a]*cq[v*T3+s*nz+a]}
+     }
+    }
+   }
+   // How the forces of every frame follow a change of pose, and of its length.
    function follow(){
-    dF.fill(0);
+    dF.fill(0);dh.fill(0);
+    if(nx)for(let t=0;t<n-1;t++)for(const [k,by] of reins(t))dh[t]+=by*dx[k];
     for(let t=1;t<n-1;t++){
      const keep=kept[t];if(!keep)continue;
-     const {nf,L,Y,y,slot:into2}=keep;
-     for(let i=0;i<nf;i++){let s=y[i];for(let a=0;a<T3;a++)s+=Y[a*nf+i]*dz[(t-1)*nz+a];part[i]=-s}
+     const {nf,L,Y,y,c,slot:into2}=keep;
+     for(let i=0;i<nf;i++){let s=y[i]+c[i]*dh[t]+c[nf+i]*dh[t-1];for(let a=0;a<T3;a++)s+=Y[a*nf+i]*dz[(t-1)*nz+a];part[i]=-s}
      for(let i=nf-1;i>=0;i--){let s=part[i];for(let k=i+1;k<nf;k++)s-=L[k*nf+i]*part[k];part[i]=s/L[i*nf+i];dF[into2[i]]=part[i]}
     }
    }
-   // Third differences of the control poses, a light hand on wobble between frames.
-   const D3=[-1,3,-3,1];
-   const wobble=x=>{let e=0;for(let p=0;p+3<nk;p++)for(let k=0;k<nd;k++){let s=0;for(let i=0;i<4;i++)s+=D3[i]*x[(p+i)*nd+k];e+=stiff[k]*s*s}return .5*e};
+   const pace=paces(plan,F64(loop?blocks:nk-3)),rounds=pace.length;
+   // What is not counted frame by frame: wobble, and between two ends the seconds and metres spent.
+   function shaky(c,x){
+    let e=0;
+    for(let p=0;p<rounds;p++)for(let k=0;k<nd;k++){let s=0;for(let i=0;i<4;i++)s+=D3[i]*c[(p+i)*nd+k];e+=pace[p]*stiff[k]*s*s}
+    e*=.5;
+    if(ends)ends.free.forEach((k,i)=>e-=ends.worth[i]*c[ends.last*nd+k]);
+    if(clocks){for(let t=0;t<n-1;t++)e-=clocks.rate*clock[t];for(let i=1;i<x.length;i++)e+=clocks.calm*(x[i]-x[i-1])**2;for(let i=0;i<x.length;i++)e+=HOLD*excess(x[i]-clocks.usual[i])**2}
+    return e
+   }
    function bend(){
-    for(let i=0;i<m;i++)if(i%nz>=real)B[i*W5+4*nz+i%nz]=1;             // idle places that round nz up to a multiple of three
-    for(let p=0;p+3<nk;p++)for(let k=0;k<nd;k++){
+    for(let i=0;i<m;i++)if(i%nz>=real)B[i*W5+reach*nz+i%nz]=1;             // idle places that round nz up to a multiple of three
+    if(ends){
+     const z=(ends.last-ends.first)*nz;for(let k=0;k<nz;k++)if(!ends.free.includes(k))B[(z+k)*W5+reach*nz+k]=1;
+     ends.free.forEach((k,i)=>g[z+k]-=ends.worth[i])
+    }
+    if(nx){
+     for(let t=0;t<n-1;t++){const own=reins(t);for(const [k,by] of own)gx[k]-=clocks.rate*by}
+     for(let i=1;i<x.length;i++){
+      const a=seat[i-1],b=seat[i],d=2*clocks.calm*(x[i]-x[i-1]);
+      if(a>=0){gx[a]-=d;E[a*nx+a]+=2*clocks.calm}if(b>=0){gx[b]+=d;E[b*nx+b]+=2*clocks.calm}if(a>=0&&b>=0){E[a*nx+b]-=2*clocks.calm;E[b*nx+a]-=2*clocks.calm}
+     }
+     x.forEach((v,i)=>{const a=seat[i],d=a<0?0:excess(v-clocks.usual[i]);if(d){gx[a]+=2*HOLD*d;E[a*nx+a]+=2*HOLD}});
+     // Wobble weighs more where time runs fast.
+     for(let p=0;p<rounds;p++){
+      const h=length(plan,p),by=F64(nx);let e=0;for(let t=3*p;t<3*p+3;t++)for(const [k,v] of reins(Math.min(t,n-2)))by[k]+=v/3;
+      if(!by.some(v=>v))continue;
+      for(let k=0;k<nd;k++){
+       let s=0;for(let i=0;i<4;i++)s+=D3[i]*c[(p+i)*nd+k];const w=pace[p]*stiff[k];e+=.5*w*s*s;
+       for(let i=0;i<4;i++){const u=(p+i)*nz+k;if(home[u]>=0)for(let l=0;l<nx;l++)if(by[l])D[l][home[u]]-=2.5/h*by[l]*w*D3[i]*s*sense[u]}
+      }
+      for(let a=0;a<nx;a++){gx[a]-=5/h*e*by[a];for(let b=0;b<nx;b++)E[a*nx+b]+=12.5/h/h*e*by[a]*by[b]}
+     }
+    }
+    for(let p=0;p<rounds;p++)for(let k=0;k<nd;k++){
      const z=into[k];if(z<0)continue;
      let s=0;for(let i=0;i<4;i++)s+=D3[i]*c[(p+i)*nd+k];
+     if(tied){
+      const w=pace[p]*stiff[k];
+      for(let i=0;i<4;i++){
+       const u=(p+i)*nz+k;if(home[u]<0)continue;g[home[u]]+=w*D3[i]*s*sense[u];
+       for(let j=0;j<=i;j++){const v=(p+j)*nz+k;if(home[v]>=0)enter(home[u],home[v],w*D3[i]*D3[j]*sense[u]*sense[v],i!==j&&home[u]===home[v])}
+      }
+      continue
+     }
      for(let i=0;i<4;i++){
       const r=(p+i)*nz+z;g[r]+=stiff[k]*D3[i]*s*sign[k];
       for(let j=0;j<=i;j++)B[r*W5+(j-i+4)*nz+z]+=stiff[k]*D3[i]*D3[j]
@@ -697,60 +933,85 @@ const Physics=(()=>{
     return {force:Math.sqrt(f/(n-2)),twist:Math.sqrt(m2/(n-2))}
    };
 
-   let steps=0,best=null;
+   // The clocks, once the poses are solved away: a small full system. Takes their part out of step as well.
+   function corner(lam){
+    for(let k=0;k<nx;k++){Z[k].set(D[k]);forward(work,nz,blocks,Z[k],reach)}
+    for(let a=0;a<nx;a++){
+     let s=-gx[a];for(let i=0;i<m;i++)s-=Z[a][i]*step[i];dx[a]=s;
+     for(let b=0;b<=a;b++){let v=E[a*nx+b];for(let i=0;i<m;i++)v-=Z[a][i]*Z[b][i];E1[a*nx+b]=a===b?Math.max(v,0)*(1+lam)+STIFF:v}
+    }
+    for(let a=0;a<nx;a++)for(let b=0;b<=a;b++){
+     let s=E1[a*nx+b];for(let k=0;k<b;k++)s-=E1[a*nx+k]*E1[b*nx+k];
+     if(a===b){if(!(s>1e-9))return false;E1[a*nx+a]=Math.sqrt(s)}else E1[a*nx+b]=s/E1[b*nx+b]
+    }
+    for(let a=0;a<nx;a++){let s=dx[a];for(let k=0;k<a;k++)s-=E1[a*nx+k]*dx[k];dx[a]=s/E1[a*nx+a]}
+    for(let a=nx-1;a>=0;a--){let s=dx[a];for(let k=a+1;k<nx;k++)s-=E1[k*nx+a]*dx[k];dx[a]=s/E1[a*nx+a]}
+    for(let k=0;k<nx;k++)for(let i=0;i<m;i++)step[i]-=Z[k][i]*dx[k];
+    return true
+   }
+
+   // Clocks stay between about half and twice their usual pace, and change by no more than a sixth in one go. STIFF: a
+   // little resistance of their own. EASY: a small step only means the end if the solver was not held back.
+   const HOLD=5,WIDE=.6,LEAP=.15,STIFF=.5,EASY=1e-3,excess=d=>d>WIDE?d-WIDE:d<-WIDE?d+WIDE:0;
+   let patience=3;let steps=0,best=null;
    for(let stage=0;stage<stages.length;stage++){
-    const [W,most]=stages[stage],last=stage===stages.length-1;
+    const [W,most,frozen]=stages[stage],last=stage===stages.length-1;nx=frozen?0:all;
     let lam=1e-3;
     yield* settle(S,F,W);
     for(let it=0;it<most;it++){
-     const e0=cost(S,q,F,plan,W)+wobble(c);
+     const paid=cost(S,q,F,plan,W),e0=paid+shaky(c,x);
      let e1=e0,share=1,hope=0,done=false;
-     B.fill(0);g.fill(0);
+     B.fill(0);g.fill(0);for(const d of D)d.fill(0);E.fill(0);gx.fill(0);
      for(let t=1;t<n-1;t++){reduce(t,assemble(t,W));if(t%6===0)yield null}
      bend();
-     for(let i=0;i<m;i++)diagonal[i]=B[i*W5+4*nz+i%nz];
+     for(let i=0;i<m;i++)diagonal[i]=B[i*W5+reach*nz+i%nz];
      for(let attempt=0;attempt<6&&!done;attempt++){
       work.set(B);
-      for(let i=0;i<m;i++)work[i*W5+4*nz+i%nz]=diagonal[i]+lam*(diagonal[i]+1e-3);
+      for(let i=0;i<m;i++)work[i*W5+reach*nz+i%nz]=diagonal[i]+lam*(diagonal[i]+1e-3);
       let good=true;
-      for(let p=0;p<nk&&good;p++){good=factor(work,nz,p);if(p%4===3)yield null}
+      for(let p=0;p<blocks&&good;p++){good=factor(work,nz,p,reach);if(p%4===3)yield null}
       if(good){
        for(let i=0;i<m;i++)step[i]=-g[i];
-       backsolve(work,nz,nk,step);
-       hope=0;for(let i=0;i<m;i++)hope-=.5*g[i]*step[i];
-       evaluate(basis,step,nz,dz);follow();
+       forward(work,nz,blocks,step,reach);
+       if(nx&&!corner(lam)){lam=Math.max(lam*8,1e-5);continue}
+       backward(work,nz,blocks,step,reach);
+       hope=0;for(let i=0;i<m;i++)hope-=.5*g[i]*step[i];for(let i=0;i<nx;i++)hope-=.5*gx[i]*dx[i];
+       if(tied){for(let u=0;u<nk*nz;u++)wide[u]=home[u]<0?0:sense[u]*step[home[u]];evaluate(basis,wide,nz,dz)}else evaluate(basis,step,nz,dz);follow();
        let top=1e-9;
        for(let t=0;t<n;t++)for(let k=3;k<nd;k++)if(into[k]>=0)top=Math.max(top,Math.abs(dz[t*nz+into[k]]));
-       share=Math.min(1,.5/top);
+       share=Math.min(1,.5/top);if(nx)for(const v of dx)share=Math.min(share,LEAP/Math.max(1e-9,Math.abs(v)));
        for(let shorter=0;shorter<2;shorter++,share*=.4){
         trial.set(c);
-        for(let p=0;p<nk;p++)for(let k=0;k<nd;k++)if(into[k]>=0)trial[p*nd+k]+=share*sign[k]*step[p*nz+into[k]];
+        for(let p=0;p<blocks;p++)for(let k=0;k<nd;k++)if(into[k]>=0)trial[(p+lead0)*nd+k]+=share*sign[k]*step[p*nz+into[k]];
+        unroll(trial);
         for(let i=0;i<F.length;i++)F1[i]=F[i]+share*dF[i];
+        if(nx){for(let i=0;i<x.length;i++)x1[i]=x[i]+(seat[i]<0?0:share*dx[seat[i]]);dress(plan,x1);paces(plan,pace)}
         evaluate(basis,trial,nd,q1);place(S1,q1,ref);yield* settle(S1,F1,W);yield null;
-        e1=cost(S1,q1,F1,plan,W)+wobble(trial);
+        e1=cost(S1,q1,F1,plan,W)+shaky(trial,x1);
         if(e1<e0){done=true;break}
+        if(nx){dress(plan,x);paces(plan,pace)}
        }
       }
       if(!done)lam=Math.max(lam*8,1e-5)
      }
-     if(!done)break;
-     c.set(trial);q.set(q1);F.set(F1);[S,S1]=[S1,S];steps++;
+     if(!done){if(tied&&last&&patience-->0&&lam>1){lam=EASY;continue}break}
+     c.set(trial);q.set(q1);F.set(F1);x.set(x1);[S,S1]=[S1,S];steps++;
      // Hold the next step back when this one brought much less than promised.
      lam=Math.max(share<.3||e0-e1<.2*share*hope?lam*4:lam/3,1e-8);
      if(watch){const news={stage,steps,cost:e1,...lack()};if(watch(news,q,F)===false){best=news;break}}
      yield steps;
-     if(Math.max(e0-e1,share*hope)<(last?enough:4e-3)*e0)break
+     if(Math.max(e0-e1,share*hope)<(last?enough:4e-3)*(tied?paid:e0)){if(!tied||!last||lam<EASY||patience--<=0)break;lam=EASY/2}
     }
     if(best)break
    }
-   const made={q:q.slice(),forces:F.slice(),control:c.slice(),steps,...lack()};
+   const made={q:q.slice(),forces:F.slice(),control:c.slice(),pace:x.slice(),steps,cost:cost(S,q,F,plan,stages.at(-1)[0])+shaky(c,x),...lack()};
    if(!slope)return made;
    // For the tests: the cost, and how it changes with every control pose once the forces have followed.
-   const W=stages.at(-1)[0];g.fill(0);
+   const W=stages.at(-1)[0];nx=all;g.fill(0);gx.fill(0);
    for(let t=1;t<n-1;t++)reduce(t,assemble(t,W));
    bend();
    const told=new Set(),lead=Array.from(into,(z,k)=>z>=0&&sign[k]>0&&!told.has(z)&&!!told.add(z));    // both sides may share an unknown
-   return {...made,cost:cost(S,q,F,plan,W)+wobble(c),slope:Float64Array.from(c,(_,i)=>lead[i%nd]?g[(i-i%nd)/nd*nz+into[i%nd]]:0)}
+   return {...made,cost:cost(S,q,F,plan,W)+shaky(c,x),paceSlope:Float64Array.from(seat,k=>k<0?0:gx[k]),slope:Float64Array.from(c,(_,i)=>{const p=(i-i%nd)/nd-lead0;return lead[i%nd]&&p>=0&&p<blocks?g[p*nz+into[i%nd]]:0})}
   }
 
   // Least-squares control poses for a sampled movement. Conjugate gradients on a tiny, well-behaved system.
@@ -775,8 +1036,8 @@ const Physics=(()=>{
    }
   }
   const chain0=Array.from({length:nj},(_,j)=>chain(j));
-  return {nd,nj,nc,first,count,mass,low,high,body,state,place,dynamics,need,effort,limit,cost,solve,reduction,spot,carries}
+  return {nd,nj,nc,first,count,mass,low,high,body,state,place,dynamics,need,effort,limit,pull,cost,solve,dress,reduction,spot,carries,soft,stiff}
  }
- return {create,turn,spline,evaluate}
+ return {create,turn,spline,ring,evaluate}
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Physics;
