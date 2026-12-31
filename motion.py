@@ -42,12 +42,14 @@ def main():
     source.add_argument('--input', type=Path, help='Neutral skeleton clip or an explicitly timed card')
     source.add_argument('--scene', type=Path, help='Timed event recipe')
     source.add_argument('--route', type=Path, help='Speed levels and path headings in JSON')
+    source.add_argument('--move', type=Path, help='Key poses and floor times in JSON, solved under the laws of motion')
     source.add_argument('--list', action='store_true')
     source.add_argument('--check', type=Path, help='Measure a finished JSON clip and name the times to watch')
     p.add_argument('--keys', type=int, choices=KEY_COUNTS, help='Key pose count for stationary motions (default 21)')
     p.add_argument('--speed', type=float, help='Walking, running or peak sprint speed in m/s')
     p.add_argument('--turn', type=float, help='Total turn in degrees, positive right and negative left')
-    p.add_argument('--seed', type=int, help='Repeatable gait variation, also overrides a route seed')
+    p.add_argument('--seed', type=int, help='Repeatable variation of a gait or a physics move, also overrides the seed of a route or a move file')
+    p.add_argument('--set', nargs='+', action='extend', metavar='NAME=VALUE', help='Settings of a physics example, such as height=0.6 travel=-0.3 gravity=1.62')
     p.add_argument('--seconds', type=float, help='Gait duration in seconds')
     p.add_argument('--vrm', type=Path, help='Experimental retarget to a user-owned VRM. Use a new .npz output.')
     p.add_argument('--avoidance', type=float, default=None, help='VRM skirt clearance gain from 0 to 1')
@@ -61,7 +63,7 @@ def main():
     if args.check:
         from movement.check import check
         if path and (path.suffix.lower()!='.json' or path.exists()):p.error('Choose an unused .json path for the measurements')
-        if any(v is not None for v in (args.keys,args.speed,args.seconds,args.turn,args.seed,args.route,args.vrm,args.avoidance)):p.error('--check takes only --out')
+        if any(v is not None for v in (args.keys,args.speed,args.seconds,args.turn,args.seed,args.route,args.vrm,args.avoidance,args.set)):p.error('--check takes only --out')
         found, text = check(args.check)
         print(text)
         if path:
@@ -78,11 +80,13 @@ def main():
     if path.exists():
         p.error('Choose an unused output path')
     e = catalog.get(args.example)
-    solver = 'route' if args.route else e['solver'] if e else 'poses'
+    solver = 'route' if args.route else 'physics' if args.move else e['solver'] if e else 'poses'
     if solver != 'gait' and any(v is not None for v in (args.speed,args.seconds,args.turn)):
         p.error('Speed, duration and turn apply to gait examples. For a route, edit the JSON.')
-    if solver not in ('gait', 'route') and args.seed is not None:
-        p.error('Seed applies only to gait examples and routes')
+    if solver not in ('gait', 'route', 'physics') and args.seed is not None:
+        p.error('Seed applies only to gait examples, routes and physics moves')
+    if args.set and (solver != 'physics' or args.move or 'move' in e):
+        p.error('--set applies to the built-in physics skills. For a move file, edit the JSON.')
     if solver != 'poses' and args.keys is not None:
         p.error('Key count applies only to planted-foot reconstructions')
     if solver in ('gait', 'route'):
@@ -92,6 +96,19 @@ def main():
                 result = route(read(args.route), seed=args.seed)
             else:
                 result = gait(args.example, args.speed, args.seconds, turn=args.turn, seed=args.seed)
+        except (ValueError, OSError) as exc:
+            p.error(str(exc))
+    elif solver == 'physics':
+        from movement import physics
+        try:
+            if args.move or 'move' in e:
+                recipe = read(args.move or ROOT/e['move'])
+                if not isinstance(recipe, dict):
+                    raise ValueError('A move file holds one object with seconds and poses')
+                result = physics.move(recipe=recipe if args.seed is None else dict(recipe, seed=args.seed))
+            else:
+                settings = dict(e['settings'], **physics.parse(args.set))
+                result = physics.move(e['skill'], settings if args.seed is None else dict(settings, seed=args.seed))
         except (ValueError, OSError) as exc:
             p.error(str(exc))
     elif solver == 'clip':
@@ -115,6 +132,12 @@ def main():
     else:
         with path.open('x',encoding='utf8') as f:
             json.dump(result,f,allow_nan=False,separators=(',',':'))
+    if solver == 'physics':
+        left = result['move']['nowhere']['force']
+        print('physics', len(result['poses']), 'frames, %.4f body weights from nowhere' % left)
+        if left > physics.TRUE:
+            print('The body cannot do all of this. Give it more height or time, or ask for less turning.')
+        return
     print(result['controller'], len(result['poses']), 'frames,', len(result.get('inputTicks',[])), 'key poses')
 
 if __name__=='__main__':

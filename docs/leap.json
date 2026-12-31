@@ -1,0 +1,18 @@
+{
+  "label": "Leap",
+  "seconds": 3.1,
+  "seed": 4,
+  "travel": {"front": 1.5},
+  "flights": [{"leave": 1.1, "land": 1.55, "left": {"leave": 0.72}, "right": {"land": 1.95}}],
+  "poses": [
+    {"at": 0, "hold": true},
+    {"at": 0.6, "lean": 10, "left": {"hip": 10, "knee": 30}, "right": {"hip": 34, "knee": 44}, "arm": -20, "elbow": 20},
+    {"at": 0.88, "lean": 14, "left": {"hip": 40, "knee": 70}, "right": {"hip": 30, "knee": 44}, "arm": 10, "elbow": 30},
+    {"at": 1.1, "lean": 4, "left": {"hip": 72, "knee": 30}, "right": {"hip": -22, "knee": 8, "point": 38, "toes": 24}, "arm": 70, "spread": 30, "elbow": 20},
+    {"at": 1.32, "left": {"hip": 84, "knee": 8, "point": 30}, "right": {"hip": -46, "knee": 20, "point": 36}, "arm": 60, "spread": 60, "elbow": 10, "weight": 3},
+    {"at": 1.55, "lean": 2, "left": {"hip": 36, "knee": 14, "point": 10}, "right": {"hip": -30, "knee": 40, "point": 30}, "arm": 50, "spread": 40, "elbow": 14},
+    {"at": 1.78, "lean": 10, "left": {"hip": 44, "knee": 52, "point": -14}, "right": {"hip": 10, "knee": 60, "point": 10}, "arm": 30, "spread": 20, "elbow": 20},
+    {"at": 2.4, "lean": 5, "left": {"hip": 20, "knee": 26}, "right": {"hip": 18, "knee": 28}, "arm": 16, "elbow": 16},
+    {"at": 2.9, "hold": true}
+  ]
+}
