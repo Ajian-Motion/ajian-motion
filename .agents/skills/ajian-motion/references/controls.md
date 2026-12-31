@@ -6,13 +6,15 @@ Use the project root as the working directory. Read examples/index.json for the 
 python motion.py --list
 python motion.py --example 06-wave --out local/turn-wave.json
 python motion.py --example chop-wrist --out local/cuts.json
-python motion.py --example run --speed 3.42 --seconds 4 --out local/run.bvh
+python motion.py --example run --speed 3.42 --seconds 4 --turn 60 --seed 244 --out local/run.bvh
+python motion.py --route docs/day1-route.json --out local/route.json
 ```
 
 ## Dispatch
 
 - **Reconstruction** • custom planted-foot input accepts --keys 7, 13 or 21. The selected library contains gait and stored tracks. Leave --keys off when using --example.
-- **Gait** • walk at 0.85–1.48 m/s, run at 1.92–4.05 m/s, sprint with its own acceleration. Use --seconds 1.5–9. Run uses the coordinated controller. Sprint does not accept --speed.
+- **Gait** • `--example walk` at 0.85–1.48 m/s, `run` at 1.92–4.05 or `sprint` with a peak of 4.10–6.20. Set `--speed` and `--seconds` (1.5–9). Set `--turn` to a total angle in degrees from −180 to 180, measured from the actor’s perspective. Positive turns right. For repeatability set `--seed` to an integer from 0 to 4294967295. Read a clip's `stride` metadata for its settings.
+- **Route** • use [the recipe](../../../../docs/day1-route.json) and [the controls](../../../../docs/MOTIONS.md#turning-and-changing-pace) for starts, stops and changes of speed along one path. Copy the recipe to a new local file and edit `levels` and `turns`. Keep headings continuous and place them by distance. If the turn is too sharp, spread it out. Only `--seed` can override the route from the command line. Do not pass these controls to a stored track or a timed scene.
 - **Tracks** • 06-wave, 04-shoes, tray-stop, run-hello, raise-cup, offer-left, set-case, forward, back, left, right, open, align, sit, chop-wrist. These replay saved trajectories. Use the Hands view on 35. Its knife, cucumber and grip timing come from the matching cutting take.
 - **Timed input** • read docs/FORMAT.md. Explicit poses use --input. A full moving trajectory can be loaded directly into the viewer. Passing it to the planted-foot solver will fail.
 - **Check** • `python motion.py --check FILE` measures a finished JSON clip: planted feet, pops, finger joints, gravity and standing balance. Add --out for the measurements as JSON. See docs/CHECK.md for the limits.

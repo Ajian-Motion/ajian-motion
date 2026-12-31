@@ -224,3 +224,28 @@ details[open] summary svg{transform:rotate(180deg)}
 }
 @media(hover:none){body.focus .top,body.focus .cameras{opacity:1}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* The existing footer doubles as the control strip for gait examples. */
+#strideBar{display:flex;align-items:center;gap:12px}
+#strideBar .segmented{min-height:32px;padding:2px;border-radius:10px;background:var(--paper)}
+#strideBar button{min-height:28px;padding:0 11px;font-size:12px;white-space:nowrap;border-radius:8px}
+#strideBar button[aria-pressed=true]{color:white;background:var(--leaf)}
+#strideBar #copyMotion{background:transparent;color:var(--jade);border-color:transparent;gap:6px;min-height:32px}
+#strideBar #copyMotion:hover{background:var(--mist)}
+footer:has(#strideBar:not([hidden])){padding-block:6px}
+footer:has(#strideBar:not([hidden])) #note{display:none}
+#promptFallback{padding:24px}
+#promptFallback h2{font-size:17px}
+#promptWords{min-height:164px;width:100%;border:1px solid var(--line);background:#f6f8f4;color:var(--ink);border-radius:10px;margin:14px 0;padding:14px;font:inherit;line-height:1.5;resize:vertical}
+@media(max-width:1024px){
+ footer:has(#strideBar:not([hidden]))>svg,footer:has(#strideBar:not([hidden])) #caption{display:none}
+}
+@media(max-width:850px){
+ body:not(.focus) footer:has(#strideBar:not([hidden])){display:flex;justify-content:center;padding:5px}
+ footer:has(#strideBar:not([hidden])) #character{display:none}
+ #strideBar{gap:5px}
+ #strideBar button{padding:0 8px}
+}
+@media(max-width:360px){
+ #strideBar button{font-size:11px;padding:0 6px}
+ #strideBar #copyMotion svg{display:none}
+}

@@ -11,6 +11,8 @@
 
 The built-in viewer also offers **Skeleton only** without accepting the character license. Choose **Ajian AC02** when you want to load the character. Your browser remembers your language and initial choice locally. Open **Character license** to review the terms or clear a saved agreement. Another browser, a different file location, blocked or cleared storage, or updated terms may require a new confirmation.
 
+**Day 1**　Choose a direction in 08, 09 or 10. **Export JSON** saves the selected motion. **Copy prompt** includes its parameters so your agent can create a variation. The movement stays on the original menu number. [Movement controls](MOTIONS.md)
+
 ## Generate locally
 
 Open the folder containing `motion.py`. In the full kit this is `ajian-motion/`. Use Python 3.10 or 3.11. Installing dependencies may require internet access. Pose reconstruction also requires Node.js (tested with version 24). If Node is outside PATH, set `AJIAN_NODE` to its absolute executable path. No npm install is needed.

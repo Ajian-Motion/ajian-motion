@@ -10,6 +10,8 @@ The optional props dictionary is keyed by object name. Each entry has shape, num
 
 The viewer accepts dense JSON via Open motion. It validates the frame count, duration, finite values and quaternion norms. Export JSON saves body motion, prop paths and limited motion metadata. The Ajian mesh and bind data stay out of those exports.
 
+Generated gait and route clips carry an optional `stride` object with generation settings. For a route, use the object at `stride.route` as the recipe. Load the full output with **Open motion**. See [locomotion](MOTIONS.md#turning-and-changing-pace).
+
 ## Chopping
 
 For chop-wrist keep the kitchen block and knife trajectory together. They carry seven contact times, blade poses, slice positions and the timing of the hand controls. On import the player uses the bundled cutting stage with the matching frame count and duration. The local AC02 file supplies the grip shapes and skinning. BVH contains body animation only.

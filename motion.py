@@ -41,10 +41,13 @@ def main():
     source.add_argument('--example', choices=tuple(catalog))
     source.add_argument('--input', type=Path, help='Neutral skeleton clip or an explicitly timed card')
     source.add_argument('--scene', type=Path, help='Timed event recipe')
+    source.add_argument('--route', type=Path, help='Speed levels and path headings in JSON')
     source.add_argument('--list', action='store_true')
     source.add_argument('--check', type=Path, help='Measure a finished JSON clip and name the times to watch')
     p.add_argument('--keys', type=int, choices=KEY_COUNTS, help='Key pose count for stationary motions (default 21)')
-    p.add_argument('--speed', type=float, help='Walking or running speed in m/s')
+    p.add_argument('--speed', type=float, help='Walking, running or peak sprint speed in m/s')
+    p.add_argument('--turn', type=float, help='Total turn in degrees, positive right and negative left')
+    p.add_argument('--seed', type=int, help='Repeatable gait variation, also overrides a route seed')
     p.add_argument('--seconds', type=float, help='Gait duration in seconds')
     p.add_argument('--vrm', type=Path, help='Experimental retarget to a user-owned VRM. Use a new .npz output.')
     p.add_argument('--avoidance', type=float, default=None, help='VRM skirt clearance gain from 0 to 1')
@@ -58,7 +61,7 @@ def main():
     if args.check:
         from movement.check import check
         if path and (path.suffix.lower()!='.json' or path.exists()):p.error('Choose an unused .json path for the measurements')
-        if any(v is not None for v in (args.keys,args.speed,args.seconds,args.vrm,args.avoidance)):p.error('--check takes only --out')
+        if any(v is not None for v in (args.keys,args.speed,args.seconds,args.turn,args.seed,args.route,args.vrm,args.avoidance)):p.error('--check takes only --out')
         found, text = check(args.check)
         print(text)
         if path:
@@ -75,14 +78,22 @@ def main():
     if path.exists():
         p.error('Choose an unused output path')
     e = catalog.get(args.example)
-    solver = e['solver'] if e else 'poses'
-    if solver != 'gait' and (args.speed is not None or args.seconds is not None):
-        p.error('Speed and duration apply to gait controllers')
+    solver = 'route' if args.route else e['solver'] if e else 'poses'
+    if solver != 'gait' and any(v is not None for v in (args.speed,args.seconds,args.turn)):
+        p.error('Speed, duration and turn apply to gait examples. For a route, edit the JSON.')
+    if solver not in ('gait', 'route') and args.seed is not None:
+        p.error('Seed applies only to gait examples and routes')
     if solver != 'poses' and args.keys is not None:
         p.error('Key count applies only to planted-foot reconstructions')
-    if solver == 'gait':
-        result = gait(args.example,args.speed,args.seconds)
-        result['controller'] = 'coordinated-run' if args.example == 'run' else args.example
+    if solver in ('gait', 'route'):
+        try:
+            if solver == 'route':
+                from movement.stride import route
+                result = route(read(args.route), seed=args.seed)
+            else:
+                result = gait(args.example, args.speed, args.seconds, turn=args.turn, seed=args.seed)
+        except (ValueError, OSError) as exc:
+            p.error(str(exc))
     elif solver == 'clip':
         result = read(ROOT/e['path'])
         result['controller'] = 'template'

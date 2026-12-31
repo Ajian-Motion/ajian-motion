@@ -25,6 +25,37 @@
 | 32 | 腰を下ろす | `sit` | 保存済み | 2.90 |
 | 35 | 手首を使って素早く切る | `chop-wrist` | 保存済み | 5.87 |
 
+## 方向転換と速度の変化
+
+08・09・10番で進行方向を選びます。表示中の動きは JSON で保存できます。「指示をコピー」で生成条件を Codex に渡せます。番号は以前のままです。
+
+| ID | 速度（m/s） | 初期値 | 標準の長さ | 左右のカーブ |
+| --- | --- | --- | --- | --- |
+| `walk` | 0.85–1.48 | 1.18 | 4 s | ±72° · 5 s |
+| `run` | 1.92–4.05 | 3.42 | 4 s | ±98° · 4.9 s |
+| `sprint` | 4.10–6.20 | 5.48 | 5.4 s | ±47° · 4.4 s |
+
+`--seconds` は1.5〜9秒です。`--speed` で目標速度を指定します。全力疾走はその速さまで加速します。`--turn` は本人から見て右が正、左が負で、左右それぞれ180°までです。省略すれば直進します。`--seed` で同じ動きを再現できます。初期値は244です。急なカーブでは時間を長くするか、角度を小さくしてください。
+
+### 自分で生成する
+
+```sh
+python motion.py --example walk --speed 1.06 --seconds 5 --turn -72 --seed 8 --out local/walk-left.json
+python motion.py --example run --speed 3.51 --seconds 4.9 --turn 98 --seed 582 --out local/run-right.bvh
+python motion.py --example sprint --speed 5.8 --seconds 4.4 --turn -47 --seed 2511 --out local/sprint-left.json
+```
+
+[経路のサンプル](day1-route.json)で、歩き出しからランニング、方向転換、全力疾走、停止までをつなげられます。編集する場合はコピーを作ってください。
+
+```sh
+python motion.py --route docs/day1-route.json --out local/route.json
+python motion.py --check local/route.json
+```
+
+`levels` には速度と、その速さに達してからの秒数を組にして指定します。加減速の時間は別に加わります。停止は0、移動は秒速0.8〜6.2メートルです。`turns` は**移動距離の割合**と正面を基準とした角度の組です。例では全行程の51%の地点でカーブを抜けます。`lead` で最初の足を指定します。`sharpness` は0〜1です。加減速を含む全体の長さは1.5〜30秒です。
+
+出力された JSON には51関節の回転、ルートの移動、`stride` の設定が入ります。ビューアは生成済みの動きを再生します。変更したら生成し直してください。生成器は `model/stride-v1.npz` の近似曲線とネットワークの重みを使い、モーションファイルがなくても計算できます。従来の `--scene` の歩行イベントは以前のタイミングを維持します。
+
 ---
 
 [Ajian Motion](../README.ja.md)

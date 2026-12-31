@@ -17,6 +17,8 @@ def main():
             entry['props'] = track.get('props',{})
         else:
             entry['track'] = track
+            if meta['solver']=='gait' and 'turns' in meta:
+                entry['turnTracks'] = {side: read(ROOT/file) for side,file in meta['turns'].items()}
         cards.append(entry)
     data = dict(entries=cards, rig=rig_info(), model=read(ROOT/'model/synthetic.json') if any(x.get('cards') for x in cards) else None,
                 cuttingShaders=read(ROOT/'viewer/cutting-shaders.json'),

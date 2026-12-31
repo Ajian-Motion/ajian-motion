@@ -25,6 +25,37 @@ Use the number in the viewer and the ID with `--example`. The original numbering
 | 32 | Sit down | `sit` | Saved track | 2.90 |
 | 35 | Quick wrist chops | `chop-wrist` | Saved track | 5.87 |
 
+## Turning and changing pace
+
+Choose a direction in 08, 09 or 10. **Export JSON** saves the selected motion. **Copy prompt** includes its parameters so your agent can create a variation. The movement stays on the original menu number.
+
+| ID | Speed in m/s | Default speed | Default time | Left or right preset |
+| --- | --- | --- | --- | --- |
+| `walk` | 0.85–1.48 | 1.18 | 4 s | ±72° · 5 s |
+| `run` | 1.92–4.05 | 3.42 | 4 s | ±98° · 4.9 s |
+| `sprint` | 4.10–6.20 | 5.48 | 5.4 s | ±47° · 4.4 s |
+
+`--seconds` accepts 1.5–9. `--speed` sets the target pace. Sprint builds up to that speed. `--turn` uses degrees from the performer’s perspective. Positive turns right, negative turns left, up to 180° either way. Leave it out for a straight line. `--seed` repeats a variation, with 244 as the default. If a turn is too tight, allow more time or reduce the angle.
+
+### Generate your own
+
+```sh
+python motion.py --example walk --speed 1.06 --seconds 5 --turn -72 --seed 8 --out local/walk-left.json
+python motion.py --example run --speed 3.51 --seconds 4.9 --turn 98 --seed 582 --out local/run-right.bvh
+python motion.py --example sprint --speed 5.8 --seconds 4.4 --turn -47 --seed 2511 --out local/sprint-left.json
+```
+
+Use the included [route](day1-route.json) for one continuous start, walk, run, bend, sprint and stop. Save a copy before editing it.
+
+```sh
+python motion.py --route docs/day1-route.json --out local/route.json
+python motion.py --check local/route.json
+```
+
+Each `levels` pair sets a speed in m/s and how many seconds to hold it once reached. Acceleration and braking add time. Use 0 for a stop or 0.8–6.2 for motion. Each `turns` pair sets a fraction of **distance** and an absolute heading in degrees. In the example, the turn finishes after 51% of the distance. `lead` chooses the first foot. `sharpness` ranges from 0 to 1. Total time with speed changes must be 1.5–30 s.
+
+Open the output JSON in the viewer. It contains 51 joint rotations, root travel and the `stride` settings. The viewer plays the exported motion. To change it, run the generator again. The generator uses fitted gait curves and network weights in `model/stride-v1.npz`. It needs no motion clips for inference. Existing `--scene` walk events still use their original step timing.
+
 ---
 
 [Ajian Motion](../README.md)

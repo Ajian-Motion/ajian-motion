@@ -89,8 +89,70 @@ function reconstruct(entry){
  if(result.length!==207*n||!result.every(Number.isFinite))throw Error(tr('Reconstruction failed'));
  return {duration:card.duration,controller:'6.3',inputTicks:card.grid,poses:Array.from({length:n},(_,i)=>Array.from(result.subarray(i*207,(i+1)*207))),props:entry.props}
 }
-function assign(entry,keep=false){
+// Follow ground travel on both axes, averaging out the step-to-step hip sway.
+// Older motion and scene files keep their original framing.
+function pathCamera(clip){
+ if(clip.stride?.version!==1)return null;
+ const rows=clip.poses,n=rows.length;
+ const r=Math.min(18,Math.max(1,Math.round(.2*(n-1)/clip.duration)));
+ const pred=(i,j)=>{
+  if(i<0)return rows[0][j]+i*(rows[Math.min(r,n-1)][j]-rows[0][j])/Math.min(r,n-1);
+  if(i>=n)return rows[n-1][j]+(i-n+1)*(rows[n-1][j]-rows[Math.max(0,n-1-r)][j])/Math.min(r,n-1);
+  return rows[i][j]
+ };
+ return rows.map((_,i)=>{
+  let x=0,z=0,weight=0;
+  for(let k=-r;k<=r;k++){
+   const w=1+Math.cos(Math.PI*k/(r+1));
+   x+=w*pred(i+k,0);z+=w*pred(i+k,2);weight+=w
+  }
+  return [x/weight,.845,z/weight]
+ })
+}
+let followPath=null;
+// The three locomotion entries own their variants. Keep the original menu
+// numbers and let the JSON download and prompt follow the selected motion.
+const variantButtons=all('#strideBar [data-travel]');
+let travel='straight';
+function applyVariant(entry,mode){
+ const active=entry.solver==='gait' && entry.turnTracks;
+ $('strideBar').hidden=!active;
+ if(!active)return entry;
+ travel=mode;
+ for(const b of variantButtons)button(b,b.dataset.travel===mode);
+ if(mode==='straight')return entry;
+ const track=entry.turnTracks[mode];
+ return {...entry,track,angle:mode==='right'?32:-32}
+}
+for(const b of variantButtons)b.onclick=()=>{
+ if(!now?.turnTracks)return;
+ const entry=entries.find(x=>x.id===now.id);
+ assign(entry,false,b.dataset.travel)
+};
+function promptFor(entry){
+ // Only bundled numerical recipes can contribute command arguments.
+ const a=entry.track.stride;
+ const cmd='python motion.py --example '+a.kind+' --speed '+a.speed+
+    ' --seconds '+a.seconds+' --turn '+a.turn+' --seed '+a.seed;
+ return tr('Motion prompt').replace('{cmd}',cmd)
+}
+$('copyMotion').onclick=async()=>{
+ if(!now?.turnTracks)return;
+ const words=promptFor(now);
+ try{
+  await navigator.clipboard.writeText(words);
+  notify(tr('Prompt copied'),2200)
+ }catch{
+  // Offline file viewers sometimes disable the clipboard.
+  const d=$('promptFallback');
+  $('promptWords').value=words;d.showModal();$('promptWords').focus();$('promptWords').select()
+ }
+};
+$('closePrompt').onclick=()=>$('promptFallback').close();
+function assign(entry,keep=false,mode='straight'){
+ entry=applyVariant(entry,mode);
  data=reconstruct(entry);now=entry;closeUp=false;cutCount=0;
+ followPath=pathCamera(data);
  if(!keep){angle=entry.angle??32;pitch=data.kitchen?.22:.11;zoom=1;fraction=0;setPlaying(true)}
  if(!cooking)$('toast').hidden=true;
  if(actor)actor.set(data);
@@ -174,7 +236,7 @@ function draw(){
   const ratio=H/Math.max(1,canvas.clientHeight),small=canvas.clientWidth<660;
   const bottom=Math.min(66*ratio,.19*H),top=Math.min((small?91:16)*ratio,.23*H);
   const pix=Math.min(W/1.8,(H-bottom-top)/1.93)*zoom;
-  const center=add([row[0]*.76,.845,row[2]],upV,(top-bottom)*.48/pix);
+  const center=add(followPath?sample(followPath,fraction):[row[0]*.76,.845,row[2]],upV,(top-bottom)*.48/pix);
   const view={V,rightV,upV,center,scale:[2*pix/W,2*pix/H]};
   const point=p=>{const u=sub(p,center);return [W/2+pix*dot(u,rightV),H/2-pix*dot(u,upV)]};
   const scene=showRig?skeleton(row):actor.paint(view,fraction*data.duration);
@@ -324,14 +386,14 @@ $('motionFile').onchange=async e=>{
    if(v.poses.length!==orig.poses.length||Math.abs(v.duration-orig.duration)>.00001||v.props?.knife?.xyz_xyzw?.length!==v.poses.length)throw Error(tr('Use a complete wrist chopping JSON file.'));
    kitchen=orig.kitchen
   }
-  assign({id:'upload',angle:30,track:{duration:v.duration,poses:v.poses,props:v.props,kitchen},title:f.name.slice(0,54),solver:'local'})
+  assign({id:'upload',angle:v.stride?.version===1?59:30,track:{duration:v.duration,poses:v.poses,props:v.props,kitchen,stride:v.stride?.version===1?v.stride:undefined,controller:v.stride?.version===1?v.controller:undefined},title:f.name.slice(0,54),solver:'local'})
  }catch(err){notify(err.message)}
 };
 $('save').onclick=()=>{
  // Only neutral motion leaves the viewer. Bind matrices and character data stay local.
- const out={duration:data.duration,poses:data.poses,props:data.props,kitchen:data.kitchen,inputTicks:data.inputTicks,controller:data.controller||now.solver};
+ const out={duration:data.duration,poses:data.poses,props:data.props,kitchen:data.kitchen,inputTicks:data.inputTicks,stride:data.stride,controller:data.controller||now.solver};
  const url=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'})),a=document.createElement('a');
- a.href=url;a.download=now.id+(now.cards?'-'+rank:'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+ a.href=url;a.download=now.id+(now.turnTracks&&travel!=='straight'?'-'+travel:'')+(now.cards?'-'+rank:'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
 };
 $('play').onclick=()=>setPlaying(!playing);
 $('seek').oninput=e=>{setPlaying(false);fraction=e.target.valueAsNumber/10000;draw()};
@@ -366,7 +428,7 @@ matchMedia('(max-width:850px)').addEventListener('change',e=>{
  if(e.matches){$('filter').value='';filterMenu()}
 });
 document.addEventListener('keydown',e=>{
- if(dialog.open||e.metaKey||e.ctrlKey||e.altKey)return;
+ if($('promptFallback').open||dialog.open||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==='Escape'&&document.body.classList.contains('focus'))toggleFocus();
  if(e.target.matches('input[type=search],select'))return;
  if(e.key==='/'&&$('filter').clientWidth){e.preventDefault();$('filter').focus();return}
