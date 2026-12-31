@@ -1,3 +1,32 @@
+# Unreleased · Physics moves
+
+## English
+
+- Eight new examples, 36–43: jump, backflip, front flip, side flip, spin jump, full twist, star jump and leap. A solver finds them under gravity, floor contact and human strength. No recording is involved.
+- Five small experts, one for each skill, give the solver its first guess. They learned only from movements that the solver found by itself. [The model card](model/MODEL.md#move-experts)
+- Drag a slider in the viewer and the move solves itself again while it plays. It shows the push of the floor, the mass centre and the force from nowhere that is left.
+- `--set` changes a move, `--move` solves one you write yourself from a few poses. [Physics moves](docs/PHYSICS.md)
+- `--check` has a new line that says how much of a clip neither gravity nor the floor can explain. Its mass centre now counts every limb. The older examples keep their verdicts.
+- Routes that start from rest or speed up to a run have fewer jerks, drops and sliding feet. Over 20 routes with 24 seeds each, clips with a clear fault fell from 133 to 52. The bundled presets are unchanged.
+
+## 简体中文
+
+- 新增 36–43 号八个示例：跳跃、后空翻、前空翻、侧空翻、转体跳、后空翻转体一周、大字跳和大跳。它们由求解器在重力、地面接触和人体力量的限制下生成，没有使用录制数据。
+- 五个小型专家网络，每个动作一个，为求解器给出第一个猜测。它们只学习求解器自己找到的动作。[模型说明](model/MODEL.zh-CN.md#动作专家)
+- 在播放器里拖动滑块，动作会一边播放一边重新求解，画面上同时显示地面的推力、质心和剩余的凭空而来的力。
+- `--set` 调整动作，`--move` 求解你自己用几个姿势编写的动作。[物理动作](docs/PHYSICS.zh-CN.md)
+- `--check` 新增一行，说明一段动作中有多少力无法用重力和地面解释。质心现在计入每个肢体，原有示例的检查结论不变。
+- 路线中从静止起跑或加速到奔跑时，突然抽动、身体下沉和滑步的情况减少。20 条路线各用 24 个种子测试，有明显问题的片段从 133 个降到 52 个。自带的预设保持不变。
+
+## 日本語
+
+- 36〜43番の8本を追加しました。ジャンプ、バク宙、前宙、側宙、回転ジャンプ、バク宙1回ひねり、スタージャンプ、リープです。重力、床との接触、人の筋力の範囲でソルバーが動きを見つけます。収録データは使っていません。
+- 技ごとに1つ、計5つの小さなエキスパートが、ソルバーに最初の予想を渡します。学習に使ったのは、ソルバーが自分で見つけた動きだけです。[モデルの説明](model/MODEL.ja.md#動きのエキスパート)
+- ビューアでスライダーを動かすと、再生しながら動きを計算し直します。床が押す力、重心、残った「出どころのない力」も表示します。
+- `--set` で動きを調整し、`--move` で自分の書いた数個のポーズから動きを計算できます。[物理モーション](docs/PHYSICS.ja.md)
+- `--check` に、重力と床では説明できない力を示す行を追加しました。重心はすべての部位を含めて計算するようになりました。既存サンプルの判定は変わりません。
+- 静止からの走り出しや走りへの加速で、動きのカクつき、体の沈み込み、足の滑りが減りました。20本の経路をそれぞれ24通りのシードで試し、はっきりした問題のあるクリップは133本から52本になりました。同梱のプリセットに変更はありません。
+
 # Ajian Motion 6.4.0 · Day 1
 
 ## English

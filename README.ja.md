@@ -29,6 +29,8 @@ AGENTS.md と ajian-motion/.agents/skills/ajian-motion/SKILL.md を読み、
 
 **[モーション9本のみをダウンロード · JSON と BVH](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Day1-Motions.zip)**　·　[移動の設定](docs/MOTIONS.ja.md)
 
+**新機能 · 物理法則から計算した動き。** 36〜41番を開いてスライダーを動かしてみてください。ジャンプ、宙返り、ひねり、リープを、重力と床と筋力だけで実現できる動きとして計算します。収録データは使っていません。[物理モーション](docs/PHYSICS.ja.md)
+
 初回は英語で表示されます。右上で簡体字中国語または日本語に切り替えると、選択した言語がブラウザに保存されます。「骨格のみ表示」でも動きを確認できます。
 
 [使い方](docs/START.ja.md)　·　[Codex 用プロンプト](docs/CODEX.ja.md)　·　[モーション一覧](docs/MOTIONS.ja.md)　·　[開発に参加する](CONTRIBUTING.ja.md)
@@ -49,6 +51,7 @@ https://github.com/user-attachments/assets/8c3f7da9-b5dd-4124-b28f-92c16dbbc24f
 | **12 · 振り向いて手を振る** | 斜め前から、頭、肩、手の動きがどうつながるかを見てください。 |
 | **17 · 低い所からカップを取る** | 0.5 倍速で、カップが上がるにつれて膝が伸びる様子を確認できます。 |
 | **35 · 手首を使って素早く切る** | 「手元」で連続する7回の包丁さばきを、「全体」で姿勢を確認できます。 |
+| **37 · バク宙** | 高さ、ひねり、重力を変えると、「出どころのない力」が減りながら動きが落ち着いていきます。 |
 
 ## Codex で新しい動きをつくる
 
@@ -58,12 +61,13 @@ https://github.com/user-attachments/assets/8c3f7da9-b5dd-4124-b28f-92c16dbbc24f
 
 ## コマンドで実行する
 
-Python 3.10 または 3.11、NumPy、SciPy を使います。ポーズ補間には Node.js も必要です（Node 24 で確認）。[セットアップ](docs/START.ja.md)を済ませ、`motion.py` のあるディレクトリで実行してください。
+Python 3.10 または 3.11、NumPy、SciPy を使います。ポーズ補間と物理モーションには Node.js も必要です（Node 24 で確認）。[セットアップ](docs/START.ja.md)を済ませ、`motion.py` のあるディレクトリで実行してください。
 
 ```sh
 python motion.py --list
 python motion.py --example run --seconds 4 --speed 3.42 --turn 60 --out local/run.json
 python motion.py --example 06-wave --out local/wave.bvh
+python motion.py --example backflip --set height=0.6 --out local/backflip.json
 python motion.py --check local/run.json
 ```
 
@@ -74,6 +78,7 @@ python motion.py --check local/run.json
 ## 6.4 でできること
 
 - **生成**　歩きながら、または走りながら向きを変えたり、1本の経路の中で速度を変えたりできます。振り向き、重心移動、手振りなども時間軸に沿って組み合わせられます。
+- **計算**　ジャンプ、宙返り、リープのほか、自分で書いた動きも運動の法則に従って計算します。[物理モーション](docs/PHYSICS.ja.md)をご覧ください。
 - **補間**　両足を固定した独自のモーションには、7、13、21 個のキーポーズを選べます。初期値は 21 です。[6.3 のポーズ補間モデル](model/MODEL.ja.md)は合成した軌道で学習しています。
 - **再利用**　保存済みのモーションがほかに15本あります。これらは元の軌道を再生するため、キーポーズ数の設定は影響しません。
 - **書き出し**　51関節に対応しています。JSON には小道具の軌道も保存できます。BVH は身体の動きのみです。対応 VRM への転送は実験段階です。

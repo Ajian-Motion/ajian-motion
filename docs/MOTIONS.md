@@ -24,6 +24,16 @@ Use the number in the viewer and the ID with `--example`. The original numbering
 | 31 | Turn and align | `align` | Saved track | 7.00 |
 | 32 | Sit down | `sit` | Saved track | 2.90 |
 | 35 | Quick wrist chops | `chop-wrist` | Saved track | 5.87 |
+| 36 | Jump | `jump` | Physics solver | 3.13 |
+| 37 | Backflip | `backflip` | Physics solver | 3.25 |
+| 38 | Front flip | `front-flip` | Physics solver | 3.25 |
+| 39 | Side flip | `side-flip` | Physics solver | 3.27 |
+| 40 | Spin jump | `spin-jump` | Physics solver | 3.13 |
+| 41 | Backflip with a full twist | `full-twist` | Physics solver | 3.30 |
+| 42 | Star jump | `star-jump` | Physics solver | 3.10 |
+| 43 | Leap | `leap` | Physics solver | 3.10 |
+
+Moves 36–41 take `--set` and `--seed`, 42 and 43 take `--seed` alone. `--move` solves a recipe of your own. See [Physics moves](PHYSICS.md).
 
 ## Turning and changing pace
 
