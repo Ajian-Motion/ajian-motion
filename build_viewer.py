@@ -29,12 +29,15 @@ def main():
                 locales=read(ROOT/'viewer/locales.json'),
                 body=body_info(),
                 moves=read(ROOT/'model/moves.json'),
+                gaits=read(ROOT/'model/gaits.json'),
                 terms=dict(ja=text('licenses/AJIAN-CHARACTER.ja.md'),en=text('licenses/AJIAN-CHARACTER.md'),zh=text('licenses/AJIAN-CHARACTER.zh-CN.md')))
     # Ignore UI language and line ending changes. Renew consent when the terms change.
     terms = json.dumps([data['asset']['license'], data['terms']], sort_keys=True)
     data['agreementId'] = hashlib.sha256(terms.encode()).hexdigest()
     js = ['const LIBRARY='+json.dumps(data,separators=(',',':'),allow_nan=False).replace('</','<\\/')+';']
-    for script in ['runtime/dense.js','runtime/sparse.js','runtime/physics.js','runtime/moves.js','viewer/geometry.js','viewer/actor.js','viewer/cutting.js','viewer/stage.js','viewer/lab.js','viewer/studio.js']:
+    # The lab gives everything between the two marks to its helpers, which run in threads of their own.
+    js.append('/*SOLVER*/\n'+'\n;\n'.join(text('runtime/%s.js' % name) for name in ('physics','moves','steps'))+'\n/*SOLVER*/')
+    for script in ['runtime/dense.js','runtime/sparse.js','viewer/geometry.js','viewer/actor.js','viewer/cutting.js','viewer/stage.js','viewer/lab.js','viewer/studio.js']:
         js.append(text(script))
     body='\n;\n'.join(js)
     if '</script' in body.lower():raise ValueError('Unexpected script end')

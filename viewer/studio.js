@@ -19,7 +19,7 @@ const tr=key=>LIBRARY.locales[lang]?.[key]??key;
 let accepted=storage.get('consent')===LIBRARY.agreementId,showRig=true;
 let portraits=null;
 const skeleton=StageArt.space(rig),dialog=$('license');
-let lab=null,centre=null,settings=null,layer='physics',asked=false,arrows=true,owed=false;
+let lab=null,centre=null,settings=null,layer='physics',asked=false,arrows=true,owed=false,held=false,stage=null,grasp=null,ready=null,eager=0;
 const fmt=n=>String(n).padStart(2,'0');
 const buttons=new Map();
 function filterMenu(){
@@ -135,9 +135,9 @@ for(const b of variantButtons)b.onclick=()=>{
 function promptFor(entry){
  // Only bundled numerical recipes can contribute command arguments.
  if(entry.skill){
-  const usual=Moves.skills[entry.skill].settings,{seed,gravity,...own}=settings;
+  const usual=kitOf(entry).skills[entry.skill].settings,{seed,gravity,...own}=settings;
   const set=Object.keys(own).filter(k=>own[k]!==(entry.settings[k]??usual[k][2])).map(k=>k+'='+own[k]);
-  if(gravity!==(entry.settings.gravity??9.81))set.push('gravity='+gravity);
+  if(gravity!==undefined&&gravity!==(entry.settings.gravity??9.81))set.push('gravity='+gravity);
   const cmd='python motion.py --example '+entry.id+(set.length?' --set '+set.join(' '):'')+' --seed '+seed;
   return tr('Motion prompt').replace('{cmd}',cmd)
  }
@@ -175,7 +175,9 @@ function assign(entry,keep=false,mode='straight'){
 // Everything that follows from the poses of the shown clip.
 const usualZoom=()=>data.move?.version===1?.8:1;
 function show(clip){
- data=clip;followPath=pathCamera(clip);
+ // Another way to step can make a journey longer or shorter. The picture stays at the same second.
+ if(data?.move?.chose&&clip.move?.chose&&clip!==data)fraction=Math.min(1,fraction*data.duration/clip.duration);
+ data=clip;followPath=pathCamera(clip);weighed=null;
  centre=clip.move?.version===1?lab.weigh(clip.poses,skeleton):null;
  if(actor)actor.set(clip);
  if(!centre)return;
@@ -191,24 +193,26 @@ function gauge(){
  $('lab').classList.toggle('honest',force<.02)
 }
 // The panel of a physics move: one slider for every setting of its skill.
-const units={height:' m',travel:' m',twist:'°',turn:'°'},steps={height:.01,travel:.05,tuck:.05,arms:.05,twist:15,turn:15,gravity:.01};
+const units={height:' m',travel:' m',twist:'°',turn:'°',direction:'°',speed:' m/s',strength:' m/s',steps:''},steps={height:.01,travel:.05,tuck:.05,arms:.05,twist:15,turn:15,gravity:.01};
 const worlds={1.62:'Moon',3.71:'Mars',8.87:'Venus',9.81:'Earth'};
-const reading=(k,v)=>k==='gravity'?v.toFixed(2)+(worlds[v]?' · '+tr(worlds[v]):' m/s²'):units[k]?(units[k]==='°'?v:v.toFixed(2))+units[k]:Math.round(100*v)+'%';
+const reading=(k,v)=>k==='gravity'?v.toFixed(2)+(worlds[v]?' · '+tr(worlds[v]):' m/s²'):k in units?(units[k]==='°'||k==='steps'?v:v.toFixed(2))+units[k]:Math.round(100*v)+'%';
+// Moves of the whole body come from one kit, orders for the legs from the other.
+const kitOf=entry=>(entry.skill?entry.skill in Steps.skills:entry.recipe?.orders)?Steps:Moves;
 function openLab(entry){
  const move=entry.solver==='physics';
  if(owed)$('toast').hidden=true;
- lab?.stop();asked=owed=false;$('lab').hidden=!move;
+ lab?.stop();clearTimeout(eager);asked=owed=held=false;$('lab').hidden=!move;
  if(!move&&entry.track?.move?.version!==1)return;
- lab??=MoveLab.create({body:LIBRARY.body,experts:LIBRARY.moves});
+ lab??=MoveLab.create({body:LIBRARY.body,experts:LIBRARY.moves,gaits:LIBRARY.gaits});
  if(!move)return;
  layer='physics';settings=null;$('dials').replaceChildren();
  if(entry.skill){
-  const {side,settings:own}=Moves.skills[entry.skill],ranges={...own,gravity:[1.6,15,9.81]};
+  const kit=kitOf(entry),{side,settings:own}=kit.skills[entry.skill],ranges=kit===Moves?{...own,gravity:[1.6,15,9.81]}:own;
   settings={seed:entry.settings.seed};
   for(const k in ranges){
-   const [least,most,usual]=ranges[k],start=settings[k]=entry.settings[k]??usual,dial=document.createElement('label'),name=document.createElement('span'),value=document.createElement('output'),slider=document.createElement('input');
+   const [least,most,usual,grain]=ranges[k],start=settings[k]=entry.settings[k]??usual,dial=document.createElement('label'),name=document.createElement('span'),value=document.createElement('output'),slider=document.createElement('input');
    name.dataset.text=k==='travel'?(side==='travel'?'To the side':'Forward'):k[0].toUpperCase()+k.slice(1);name.textContent=tr(name.dataset.text);
-   Object.assign(slider,{type:'range',min:least,max:most,step:steps[k]});slider.value=start;
+   Object.assign(slider,{type:'range',min:least,max:most,step:grain||steps[k]});slider.value=start;
    const write=()=>{value.textContent=reading(k,settings[k]);slider.style.setProperty('--progress',100*(settings[k]-least)/(most-least)+'%')};
    slider.oninput=()=>{
     let v=slider.valueAsNumber;
@@ -220,25 +224,64 @@ function openLab(entry){
   }
  }
  $('take').hidden=!entry.skill;
+ if(kitOf(entry)===Steps)eager=setTimeout(prepare,400);
  markLayer()
 }
 function markLayer(){for(const b of all('[data-layer]')){button(b,b.dataset.layer===layer);if(b.dataset.layer==='network')b.hidden=!(now?.skill&&lab.knows(now.skill))}}
 function askLab(){
  asked=false;
- show(lab.ask(now.skill?Moves.recipe(now.skill,settings):Moves.written(now.recipe),layer));refreshLabels(now)
+ const kit=kitOf(now),clip=lab.ask(now.skill?kit.recipe(now.skill,settings):kit.written(now.recipe),layer);
+ if(clip){show(clip);refreshLabels(now)}else{data={...data,solving:true};$('lab').classList.toggle('solving',layer==='physics')}
 }
 for(const b of all('[data-layer]'))b.onclick=()=>{layer=b.dataset.layer;markLayer();asked=true};
-$('take').onclick=()=>{settings.seed=settings.seed%999+1;asked=true};
+$('take').onclick=()=>{settings.seed=(settings.seed||0)%999+1;asked=true};
 $('arrows').onclick=()=>{arrows=!arrows;button($('arrows'),arrows);draw()};
 $('fold').onclick=()=>{const open=$('lab').classList.toggle('folded')===false;$('fold').setAttribute('aria-expanded',open);if(data)draw()};
 if(matchMedia('(max-width:850px)').matches)$('fold').onclick();
 // A few milliseconds between two pictures. The movement settles while it plays.
 function labour(){
  if(asked)askLab();
- else if(lab?.busy){const clip=lab.work(playing?9:14);if(clip)show(clip);else return}
+ else if(lab?.busy){const clip=lab.work(playing?9:14);if(!clip)return;show(clip);if(clip.move.chose)refreshLabels(now);if(held&&!clip.solving)release()}
  else return;
  draw()
 }
+// The ways a journey could have gone on, for the order that runs at this moment: the chosen one, then the dearer ones.
+let weighed=null;
+function showWays(){
+ const all=data.move?.chose||[],time=fraction*data.duration,i=Math.max(0,all.findLastIndex(e=>e.at<=time+1e-3)),e=all[i],box=$('ways');
+ if(!e?.tried.length){if(!data.solving)box.hidden=true;return}                     // while it thinks, the last answer stays
+ box.hidden=false;if(weighed===i)return;
+ weighed=i;const least=e.tried[0][1],worst=Math.max(.5,...e.tried.map(w=>w[1]-least));
+ box.querySelector('ol').replaceChildren(...e.tried.map(([way,cost],k)=>{
+  const row=document.createElement('li'),name=document.createElement('span'),bar=document.createElement('i'),n=way.match(/\d+/)?.[0],text=way.replace(/\d+ steps?/,'{n} steps');
+  name.textContent=tr(text[0].toUpperCase()+text.slice(1)).replace('{n}',n).replace(/\b1 steps/,'1 step');
+  bar.style.width=k?Math.max(3,100*Math.min(1,(cost-least)/worst))+'%':0;row.className=k?'':'taken';row.append(name,bar);return row
+ }))
+}
+// Whoever opens such a journey may shove the body soon, so the helpers work out the way up to there in the background.
+function prepare(){if(ready!==data&&!lab.busy&&!asked){ready=data;lab.prepare(journeyOf(now))}}
+// Shoving by hand: press on the body, drag, let go. Time stands still until the body has made up its mind.
+const spot=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*stage.ratio,(e.clientY-r.top)*stage.ratio]};
+function touches(e){
+ if(!stage||now?.solver!=='physics'||kitOf(now)!==Steps||lab.busy||asked)return false;
+ const p=spot(e);
+ return stage.trunk.some((b,i,all)=>{
+  if(!i)return false;
+  const a=all[i-1],u=[b[0]-a[0],b[1]-a[1]],v=[p[0]-a[0],p[1]-a[1]],k=Math.max(0,Math.min(1,(u[0]*v[0]+u[1]*v[1])/(u[0]*u[0]+u[1]*u[1]||1)));
+  return Math.hypot(v[0]-k*u[0],v[1]-k*u[1])<.15*stage.pix
+ })
+}
+// Across the picture is to the side, up the picture is away from the eye. A metre is a shove of 1.5 m/s.
+const journeyOf=entry=>entry.skill?Steps.recipe(entry.skill,settings):Steps.written(entry.recipe);
+function aimed(){const d=grasp.to.map((v,i)=>1.5*(v-grasp.from[i])/stage.pix),n=Math.hypot(...d);return d.map(v=>v*Math.min(1,1.4/(n||1)))}
+function shove(){
+ const [x,y]=aimed(),{rightV:[a,,b],facing:[c,d]}=stage,east=a*x+b*y,south=b*x-a*y,round=v=>+v.toFixed(2),{seed}=data.move;
+ const orders=Steps.shoved(journeyOf(now).orders,data,fraction*data.duration,{front:round(east*c+south*d),side:round(east*d-south*c)});
+ const title='Shoved by hand';
+ assign({...now,title,skill:undefined,settings:undefined,move:undefined,recipe:{label:title,...(seed===undefined?{}:{seed}),orders},track:data},true);
+ asked=held=true
+}
+function release(){held=false;fraction=data.move.chose.at(-1).at/data.duration;setPlaying(true)}
 function menuArt(){
  for(const e of entries){
   if(!e.track)continue;
@@ -260,14 +303,14 @@ function refreshLabels(entry){
  $('detail').textContent=closeUp?tr('Overview'):tr('Hands');
  $('title').textContent=entry.solver==='local'?entry.title:tr(entry.title);
  $('clipId').textContent=entry.number?fmt(entry.number):'JSON';
- $('kind').textContent=tr(({poses:'6.3 reconstruction',gait:'Locomotion',physics:'Physics',clip:'Motion template',local:'Local JSON'})[entry.solver])+(entry.skill?'  ·  '+tr('Take {n}').replace('{n}',settings.seed):'');
+ $('kind').textContent=tr(({poses:'6.3 reconstruction',gait:'Locomotion',physics:'Physics',clip:'Motion template',local:'Local JSON'})[entry.solver])+(entry.skill&&settings.seed?'  ·  '+tr('Take {n}').replace('{n}',settings.seed):'');
  for(const s of all('[data-rewrite]'))s.rewrite();
  gauge();
  const speed=Math.round((data.poses.length-1)/data.duration);
  $('subtitle').textContent=fixed(data.duration)+' s  ·  '+data.poses.length+tr(' frames')+'  ·  '+speed+' fps';
  $('length').textContent=fixed(data.duration)+' s';
  $('caption').textContent=entry.cards?tr('Key poses')+'  ·  '+rank:entry.solver==='gait'?tr('Procedural gait'):entry.solver==='physics'?tr('Solved from the laws of motion'):entry.solver==='clip'?tr('Editable motion track'):tr('Imported motion');
- $('note').textContent=entry.cards?tr('Change how many poses guide the reconstruction. Duration stays fixed.'):entry.solver==='physics'?tr('A real body can only push on the floor. The bar shows what a move would need beyond that.'):tr('Orbit and zoom');
+ $('note').textContent=entry.cards?tr('Change how many poses guide the reconstruction. Duration stays fixed.'):entry.solver==='physics'?tr(kitOf(entry)===Steps?'The body tries several ways to step and takes the one that costs it least. Drag from the body to shove it.':'A real body can only push on the floor. The bar shows what a move would need beyond that.'):tr('Orbit and zoom');
  if(chop)$('note').textContent=tr('Select Hands for a close view. Press space to pause, then use comma or period to step through the cut.');
  if(chop)$('caption').textContent=tr('Wrist-led cuts')+'   ·   '+cutCount+' / 7';
 }
@@ -339,7 +382,16 @@ function draw(){
    const f=showRig?scene.P[j]:scene.bone(j);shadow([f[0],0,f[2]],.21,.039,.27*Math.max(0,1-(f[1]-.078)*6))
   }
   if(showRig)StageArt.diagram(ctx,rig,scene,point,pix);
+  const at=j=>showRig?scene.P[j]:scene.bone(j),across=[33,83].map((j,i)=>{const v=sub(at(j),at([7,69][i])),n=Math.hypot(v[0],v[2]);return [v[0]/n,v[2]/n]});
+  const wide=across[0].map((v,i)=>v+across[1][i]),n=Math.hypot(...wide);                              // the way it faces, from shoulders and hips
+  stage={ratio,pix,rightV,facing:[-wide[1]/n,wide[0]/n],trunk:[1,3,5].map(j=>point(at(j)))};
   if(centre&&arrows)MoveLab.paint(ctx,point,pix,data,centre,fraction);
+  if(grasp){
+   const from=stage.trunk[1],v=aimed(),to=from.map((p,i)=>p+v[i]*pix/1.5),size=13*ratio;
+   MoveLab.dart(ctx,from,to,.034*pix);ctx.font='600 '+size+'px system-ui,sans-serif';ctx.fillStyle='#2f62a8';ctx.textAlign=v[0]<0?'right':'left';
+   ctx.fillText(reading('strength',Math.hypot(...v)),to[0]+(v[0]<0?-1:1)*.7*size,to[1]+.35*size)
+  }
+  if(centre)showWays();
   if(geometry)geometry(view,data.props,fraction)
  }
  const percent=Math.round(fraction*10000);
@@ -468,8 +520,17 @@ $('motionFile').onchange=async e=>{
    kitchen=orig.kitchen
   }
   const move=v.move?.version===1&&Number.isFinite(v.move.nowhere?.force)&&Array.isArray(v.floor)&&v.floor.length===v.poses.length&&v.floor.every(x=>ok(x,12));
+  const shoves=move&&Array.isArray(v.shoves)&&v.shoves.every(s=>Number.isInteger(s.from)&&s.from>=0&&Array.isArray(s.rows)&&s.rows.length&&s.rows.every(x=>ok(x,6)))?v.shoves:undefined;
   const known=v.stride?.version===1||move;
-  assign({id:'upload',angle:known?59:30,track:{duration:v.duration,poses:v.poses,props:v.props,kitchen,stride:v.stride?.version===1?v.stride:undefined,...(move?{move:v.move,floor:v.floor}:{}),controller:known?v.controller:undefined},title:f.name.slice(0,54),solver:'local'})
+  // A journey brings its orders along, so the body can be shoved here as well. Without them the file simply plays.
+  const ways=move&&Array.isArray(v.move.chose)&&v.move.chose.every(c=>Number.isInteger(c?.order)&&Number.isFinite(c.at)&&typeof c.way==='string'&&Array.isArray(c.tried)&&c.tried.every(w=>typeof w?.[0]==='string'&&Number.isFinite(w[1])));
+  let own={solver:'local'};
+  if(ways)try{
+   const {skill,settings,seed,label,orders}=v.move,recipe={label,...(seed===undefined?{}:{seed}),orders};
+   if(skill)Steps.recipe(skill,{...settings,seed});else Steps.written(recipe);
+   own={solver:'physics',...(skill?{skill,settings:{...settings,seed}}:{recipe})}
+  }catch{}
+  assign({id:'upload',angle:known?59:30,track:{duration:v.duration,poses:v.poses,props:v.props,kitchen,stride:v.stride?.version===1?v.stride:undefined,...(move?{move:ways?v.move:{...v.move,chose:undefined},floor:v.floor,shoves}:{}),controller:known?v.controller:undefined},title:f.name.slice(0,54),...own})
  }catch(err){notify(err.message)}
 };
 $('save').onclick=()=>{
@@ -479,7 +540,7 @@ $('save').onclick=()=>{
 function save(){
  owed=false;$('toast').hidden=true;
  // Only neutral motion leaves the viewer. Bind matrices and character data stay local.
- const out={duration:data.duration,poses:data.poses,props:data.props,kitchen:data.kitchen,inputTicks:data.inputTicks,stride:data.stride,move:data.move,floor:data.floor,controller:data.controller||now.solver};
+ const out={duration:data.duration,poses:data.poses,props:data.props,kitchen:data.kitchen,inputTicks:data.inputTicks,stride:data.stride,move:data.move,floor:data.floor,shoves:data.shoves,controller:data.controller||now.solver};
  const url=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'})),a=document.createElement('a');
  a.href=url;a.download=now.id+(now.turnTracks&&travel!=='straight'?'-'+travel:'')+(now.cards?'-'+rank:'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
@@ -491,9 +552,24 @@ $('detail').onclick=()=>{closeUp=!closeUp;angle=closeUp?37:now.angle;pitch=close
 for(let b of all('[data-camera]'))b.onclick=()=>{angle=+b.dataset.camera;pitch=.1;draw()};
 for(let b of all('[data-count]'))b.onclick=()=>{rank=+b.dataset.count;assign(now,true)};
 let drag;
-canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,angle,pitch];canvas.setPointerCapture(e.pointerId)};
-canvas.onpointermove=e=>{if(drag){angle=drag[2]-(e.clientX-drag[0])*.43;pitch=Math.max(-.72,Math.min(.94,drag[3]+(e.clientY-drag[1])*.006));draw()}};
-canvas.onlostpointercapture=()=>drag=null;
+canvas.onpointerdown=e=>{
+ if(touches(e)){grasp={from:spot(e),to:spot(e),playing};setPlaying(false)}else drag=[e.clientX,e.clientY,angle,pitch];
+ canvas.setPointerCapture(e.pointerId)
+};
+canvas.onpointermove=e=>{
+ if(grasp){grasp.to=spot(e);draw();return}
+ if(!drag){
+  const over=touches(e);canvas.style.cursor=over?'crosshair':'';
+  if(over)prepare();
+ }
+ if(drag){angle=drag[2]-(e.clientX-drag[0])*.43;pitch=Math.max(-.72,Math.min(.94,drag[3]+(e.clientY-drag[1])*.006));draw()}
+};
+canvas.onlostpointercapture=()=>{
+ drag=null;if(!grasp)return;
+ const {playing:was}=grasp,hard=Math.hypot(...aimed())>=.1;
+ if(hard)shove();else setPlaying(was);
+ grasp=null;draw()
+};
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.55,Math.min(2.7,zoom*Math.exp(-e.deltaY*.001)));draw()},{passive:false});
 function step(delta){
  setPlaying(false);const last=data.poses.length-1;
@@ -536,7 +612,7 @@ for(const [mode,text] of [['poses','Key poses'],['gait','Locomotion'],['physics'
 }
 localizeUI();menuArt();
 button($('scenery'),storage.get('scenery')!=='off');
-window.studioStatus=()=>({clip:now?.id,rank:now?.cards?rank:null,poses:data?.poses.length,character:!!actor&&!showRig,kitchen:!!chef,cuts:cutCount,draws,playing,progress:fraction,solving:!!lab?.busy,nowhere:data?.move?.nowhere.force,error:gl?.getError()??0});
+window.studioStatus=()=>({clip:now?.id,rank:now?.cards?rank:null,poses:data?.poses.length,character:!!actor&&!showRig,kitchen:!!chef,cuts:cutCount,draws,playing,progress:fraction,solving:!!lab?.busy,nowhere:data?.move?.nowhere.force,ways:data?.move?.chose?.map(c=>c.way),error:gl?.getError()??0});
 new ResizeObserver(resize).observe($('stage'));
 new ResizeObserver(()=>{
  if(dialog.open&&fitCanvas($('banner'),Math.min(devicePixelRatio||1,2)))StageArt.landscape($('banner'),true)

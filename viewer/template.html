@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; worker-src blob:; base-uri 'none'; form-action 'none'">
 <title>Ajian Motion · Selected motions</title>
 <style>/*STYLES*/</style>
 </head>
@@ -78,6 +78,7 @@
      <button id="fold" class="square" data-aria="Settings" aria-expanded="true" aria-controls="dials"><svg class="chevron"><use href="#down"/></svg></button>
     </div>
     <div id="nowhere"><span data-text="Force from nowhere"></span><div class="gauge"><i id="gauge"></i></div><b id="lack"></b></div>
+    <div id="ways" hidden><span data-text="Ways it weighed"></span><ol></ol></div>
     <div id="dials"></div>
     <div class="labFoot"><button id="take"><svg><use href="#restart"/></svg><span data-text="New take"></span></button><button id="arrows" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m-6 6 6-7 6 7"/></svg><span data-text="Forces"></span></button></div>
    </section>

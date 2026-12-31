@@ -257,7 +257,7 @@ footer:has(#strideBar:not([hidden])) #note{display:none}
 #lab .segmented button[aria-pressed=true]{color:white;background:var(--leaf)}
 #lab .square{width:34px;min-height:34px;height:34px;padding:0;box-shadow:none}
 #fold svg{transform:rotate(180deg)}#lab.folded #fold svg{transform:none}
-#lab.folded :is(#dials,.labFoot){display:none}
+#lab.folded :is(#ways,#dials,.labFoot){display:none}
 #nowhere{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;margin:10px 2px 0;color:var(--soft)}
 #nowhere span{grid-column:1/-1}
 #lack{font-variant-numeric:tabular-nums;color:var(--ochre)}
@@ -265,6 +265,13 @@ footer:has(#strideBar:not([hidden])) #note{display:none}
 .gauge{height:6px;border-radius:6px;background:#e4eae2;overflow:hidden}
 #gauge{display:block;height:100%;width:0;border-radius:6px;background:var(--ochre);transition:width .18s,background .3s}
 .honest #gauge{background:var(--jade)}
+#ways{margin:11px 2px 0;color:var(--soft)}
+#lab.solving #ways{opacity:.45}
+#ways ol{list-style:none;margin:5px 0 0;padding:0;display:grid;gap:3px}
+#ways li{display:grid;grid-template-columns:1fr 74px;align-items:center;gap:8px;line-height:1.4}
+#ways i{height:4px;border-radius:4px;background:var(--ochre);opacity:.75}
+#ways .taken{color:var(--jade);font-weight:600}
+#ways .taken i{display:none}
 #dials{display:grid;gap:7px;margin:12px 2px 0}
 #dials label{display:grid;grid-template-columns:1fr auto;gap:0 8px;line-height:1.35;color:#435952}
 #dials output{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
@@ -288,7 +295,8 @@ body.focus #lab{display:none}
 /* On a phone the sliders stand in two columns, so that the body stays in view above them. */
 @media(max-width:620px){
  #lab{left:10px;width:auto;display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}
- .labHead,#nowhere{grid-column:1/-1}
+ .labHead,#nowhere,#ways{grid-column:1/-1}
+ #ways{margin:2px 2px 5px}#ways ol{gap:1px;margin-top:2px}#ways li{grid-template-columns:1fr 40%}
  #nowhere{grid-template-columns:auto 1fr auto;margin:5px 2px}#nowhere span{grid-column:auto}
  #dials{display:contents}.labFoot{align-self:center;margin:0}.labFoot svg{display:none}
 }
