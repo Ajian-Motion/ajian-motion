@@ -25,7 +25,7 @@ def motion_check():
         if root is not None:x[:,:3]+=root
         for name,(frames,deg) in turns.items():
             k=3+4*[rig.labels[j] for j in rig.ids].index(name)
-            x[frames,k:k+4]=Rotation.from_euler('x',deg,degrees=True).as_quat()
+            x[frames,k:k+4]=Rotation.from_rotvec(np.multiply.outer(np.radians(deg),[1,0,0])).as_quat()
         return measure(dict(duration=2,poses=x))
     kinds=lambda m:{e['kind'] for e in m['found']}
     still=clip()
