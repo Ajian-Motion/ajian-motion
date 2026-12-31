@@ -16,6 +16,47 @@ From the program folder with Python, NumPy and PyTorch installed, run `python le
 
 No character file is needed for training. The included model and generated training code are covered by the program's MIT license. See [the license map](../NOTICE.md).
 
+## Move experts
+
+`moves.json` holds five small networks for the [physics moves](../docs/PHYSICS.md), one for each built-in skill. They follow the idea of one expert per category. An expert hears the settings of a move and six small habits, and answers with the whole movement: 54 numbers at 61 moments before, during and after the flight. The first three say where the mass centre is, the others give the pose around it. In the air the mass centre is set on an exact parabola, so the answer falls as it should before any solving. An expert mixes 40 movement shapes with about 7,800 trained weights. The solver then makes the whole movement obey the laws of motion.
+
+**Why the mass centre.** In a flip the hips race around the mass centre, so a small slip in the pose looks like a great force. On 72 backflips they had never practised, experts trained on the same lessons to give the path of the hips left 0.44 body weights from nowhere (middle value). With the path of the mass centre they leave 0.07.
+
+**Provenance.** The experts learned only from movements that the solver found by itself, starting from short written recipes and a skeleton with weight. No recording, no clip of this library and no other model was used. In the first round the solver worked from the written poses alone, on 240 random settings per skill. The two later rounds each started from the experts of the round before and solved 480 other settings per skill. The published experts learned from the third round. Only movements with less than 0.008 body weights from nowhere became lessons.
+
+**On settings they never practised.** 15% of the lessons were held back. The middle value of 12 of them for each skill, before the solver starts:
+
+| Skill | Written poses | Nearest known move | Quadratic fit of the same lessons | Expert | Solver steps, from poses and from the expert |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Jump | 0.86 | 0.09 | 0.04 | 0.05 | 32 · 15 |
+| Backflip | 1.22 | 0.09 | 0.08 | 0.08 | 36 · 20 |
+| Front flip | 1.09 | 0.09 | 0.06 | 0.05 | 47 · 29 |
+| Side flip | 1.76 | 0.06 | 0.04 | 0.04 | 41 · 14 |
+| Spin jump | 0.72 | 0.04 | 0.05 | 0.04 | 28 · 14 |
+
+The numbers are force from nowhere in body weights. Speaking of the mass centre helps all of them, so even a plain quadratic fit does well. The expert comes closest to the solved movement, most clearly in the backflip and the front flip. There its joints are 4 to 5 cm off, those of the quadratic fit 6 to 7 cm. The nearest known move needs about as many solver steps as the expert and in three of the five skills fewer, but it would have to carry all 2,400 lessons, more than ten times the size. The solver brings every start below 0.01.
+
+The experts practised on Earth only. With another gravity the guess is rougher. For a backflip it leaves about 0.4 body weights on Mars and 2.3 on the Moon. That is still less than half of what the written poses leave, so the solver starts from it there too.
+
+**Reproduce.** These commands made the published file, in 42 minutes on an Apple M5 Max. They need PyTorch and a shell like those of macOS and Linux. `--workers` is part of the recipe, because every worker draws its own settings. Another version of Node or PyTorch may change the numbers a little.
+
+```sh
+mkdir -p local/moves
+python -m movement.body local/moves/body.json
+for skill in jump backflip frontflip sideflip spin; do
+  node learning/moves_teacher.js local/moves/body.json $skill 240 local/moves/1 --workers 12
+done
+python learning/moves_student.py local/moves/body.json local/moves/1 --out local/moves/1.json
+for round in 2 3; do
+  for skill in jump backflip frontflip sideflip spin; do
+    node learning/moves_teacher.js local/moves/body.json $skill 480 local/moves/$round --model local/moves/$((round-1)).json --batch $((round-1)) --workers 12
+  done
+  python learning/moves_student.py local/moves/body.json local/moves/$round --out local/moves/$round.json --exam local/moves/exam-$round.json
+done
+node learning/moves_exam.js local/moves/body.json local/moves/exam-3.json local/moves/3.json
+```
+
+Copy `local/moves/3.json` to `model/moves.json` in a separate checkout, then run `python build_viewer.py` and the tests. A new skill is a recipe in `runtime/moves.js` with its ranges. It works without an expert from the first day and gets faster with one.
 
 ---
 

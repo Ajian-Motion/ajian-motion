@@ -10,6 +10,48 @@
 
 Python、NumPy、PyTorch を用意し、新しい出力先で `python learning/train.py local/trained` を実行します。CPU または対応する CUDA デバイスが使えます。浮動小数点演算により結果に差が出る場合があります。別のコピーで `model/synthetic.json` を差し替え、`python build_viewer.py` と `python tests/smoke.py` を実行してください。学習にキャラクターは不要です。ソフトウェアと公開した重みには [MIT](../NOTICE.md) が適用されます。
 
+## 動きのエキスパート
+
+`moves.json` には、[物理モーション](../docs/PHYSICS.ja.md)用の小さなネットワークが5つ入っています。内蔵の技ごとに1つで、「種類ごとに専門のモデルを持つ」という考え方に沿っています。エキスパートは技の設定と6つの小さな癖を読み取り、動き全体を一度に答えます。踏み切り前、空中、着地後の61の時点について、それぞれ54個の数値です。初めの3つが重心の位置、残りがその周りの姿勢です。空中の重心は正確な放物線に乗せるので、計算を始める前から、答えは重力どおりに落ちます。学習した約7,800の重みで、40種類の動きの形を混ぜ合わせます。その後、ソルバーが動き全体を運動の法則に合わせます。
+
+**重心で答える理由。** 宙返りでは腰が重心の周りを速く回るため、姿勢がわずかにずれるだけで、大きな力がかかっているように見えます。同じ教材で学習させ、練習していない72通りのバク宙で比べると、腰の軌道を答えさせた場合の「出どころのない力」は中央値で体重の 0.44 倍、重心の軌道なら 0.07 倍です。
+
+**データの出典。** エキスパートが学んだのは、ソルバーが短いレシピと重さのある骨格から自分で見つけた動きだけです。収録データ、このライブラリのクリップ、ほかのモデルは使っていません。1回目はレシピのポーズだけを出発点に、技ごとに240通りの無作為な設定で動きを求めました。続く2回は、それぞれ前の回のエキスパートの答えから始め、技ごとに別の480通りで動きを求めました。公開したエキスパートは3回目のデータで学習しています。「出どころのない力」が体重の0.008倍未満の動きだけを教材にしました。
+
+**練習していない設定での結果。** 教材の15%を評価用に残しました。計算を始める前の値を、技ごとに12件の中央値で示します。
+
+| 技 | レシピのポーズ | 最も近い既知の動き | 同じ教材への二次式の当てはめ | エキスパート | ソルバーの反復回数（ポーズから、エキスパートから） |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ジャンプ | 0.86 | 0.09 | 0.04 | 0.05 | 32 · 15 |
+| バク宙 | 1.22 | 0.09 | 0.08 | 0.08 | 36 · 20 |
+| 前宙 | 1.09 | 0.09 | 0.06 | 0.05 | 47 · 29 |
+| 側宙 | 1.76 | 0.06 | 0.04 | 0.04 | 41 · 14 |
+| 回転ジャンプ | 0.72 | 0.04 | 0.05 | 0.04 | 28 · 14 |
+
+数値は「出どころのない力」で、単位は体重です。重心で表す効果はどの方法にもあるため、普通の二次式でもよい結果になります。計算後の動きに最も近いのはエキスパートです。差が大きいのはバク宙と前宙で、関節のずれは4〜5cm、二次式では6〜7cmです。最も近い既知の動きから始めても反復回数はエキスパートと同じくらいで、5つの技のうち3つではさらに少なくなります。ただし2,400件の教材をすべて持つ必要があり、データ量は10倍以上になります。どこから始めても、計算後は 0.01 を下回ります。
+
+エキスパートが練習したのは地球の重力だけです。ほかの重力では予想が粗くなり、バク宙では火星で体重の約0.4倍、月で約2.3倍が残ります。それでも書かれたポーズの半分より小さいので、ソルバーは同じようにここから始めます。
+
+**再現方法。** 公開したファイルは次のコマンドで作りました。Apple M5 Max で42分かかりました。PyTorch と、macOS や Linux のようなシェルが必要です。プロセスごとに別々の設定を選ぶため、`--workers` の値も結果に影響します。Node や PyTorch の版が違うと、数値が少し変わることがあります。
+
+```sh
+mkdir -p local/moves
+python -m movement.body local/moves/body.json
+for skill in jump backflip frontflip sideflip spin; do
+  node learning/moves_teacher.js local/moves/body.json $skill 240 local/moves/1 --workers 12
+done
+python learning/moves_student.py local/moves/body.json local/moves/1 --out local/moves/1.json
+for round in 2 3; do
+  for skill in jump backflip frontflip sideflip spin; do
+    node learning/moves_teacher.js local/moves/body.json $skill 480 local/moves/$round --model local/moves/$((round-1)).json --batch $((round-1)) --workers 12
+  done
+  python learning/moves_student.py local/moves/body.json local/moves/$round --out local/moves/$round.json --exam local/moves/exam-$round.json
+done
+node learning/moves_exam.js local/moves/body.json local/moves/exam-3.json local/moves/3.json
+```
+
+別のコピーで `local/moves/3.json` を `model/moves.json` として置き、`python build_viewer.py` とテストを実行してください。新しい技は、`runtime/moves.js` にレシピと設定範囲を書くだけで追加できます。エキスパートがなくてもすぐに使え、あれば速くなります。
+
 ---
 
 [Ajian Motion](../README.ja.md)
