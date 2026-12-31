@@ -29,6 +29,8 @@ You can retarget the generated animation to any character with a compatible huma
 
 **New · Moves solved by physics.** Open 36–41 and drag a slider. Jumps, flips, twists and a leap come from a solver that allows only what gravity, the floor and muscles can do. No recording is involved. [Physics moves](docs/PHYSICS.md)
 
+**New · Shove it.** Open 47, press on the body, drag and let go. It weighs several ways to step and catches itself with the one that costs it least. [Steps](docs/STEPS.md)
+
 The viewer opens in English the first time. You can switch to Simplified Chinese or Japanese in the upper right. Choose **Skeleton only** to preview without the character.
 
 [Quick start](docs/START.md)　·　[Codex prompts](docs/CODEX.md)　·　[Motion catalog](docs/MOTIONS.md)　·　[Contribute](CONTRIBUTING.md)
@@ -50,6 +52,7 @@ Extract the full kit. Open **Start.html** in desktop Chrome or Edge with WebGL 2
 | **17 · From low to high** | Slow the lift to 0.5× and watch the knees straighten as the cup rises. |
 | **35 · Quick wrist chops** | Choose Hands for a close-up of the seven cuts. Choose Overview to pull back. |
 | **37 · Backflip** | Drag Height, Twist or Gravity. Watch the flip settle while the force from nowhere falls. |
+| **47 · Walk, turn and stop** | Drag from the body to shove it. Watch where it puts its feet. |
 
 ## Make your own with Codex
 
@@ -77,6 +80,7 @@ Choose **Open motion** and select `local/run.json`. Import the BVH into a compat
 
 - **Generate** Walk, run or sprint through a curve. Change pace on a single continuous route. Compose gestures from timed events such as a look, weight shift or wave.
 - **Solve** jumps, flips, leaps and moves you write yourself under the laws of motion. See [Physics moves](docs/PHYSICS.md).
+- **Step** Give orders to walk, run, turn and stop, or shove the body. It picks its own footfalls. See [Steps](docs/STEPS.md).
 - **Reconstruct** planted-foot motion with 7, 13 or 21 key poses. The default is 21. The [The 6.3 pose-reconstruction model](model/MODEL.md) was trained on synthetic trajectories.
 - **Reuse** 15 saved motion tracks. The viewer plays these as authored. Changing the reconstruction setting affects custom input only.
 - **Export** 51 joints. JSON can keep prop paths. BVH carries body motion alone. Transfer to a compatible VRM is experimental.

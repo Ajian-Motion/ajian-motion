@@ -52,6 +52,24 @@ node learning/moves_exam.js local/moves/body.json local/moves/exam-3.json local/
 
 在独立副本中把 `local/moves/3.json` 复制到 `model/moves.json`，然后运行 `python build_viewer.py` 和测试。新增动作只需在 `runtime/moves.js` 中写一个配方和参数范围。没有专家也能立即使用，有了专家会更快。
 
+## 稳定的步子
+
+`gaits.json` 是供[迈步](../docs/STEPS.zh-CN.md)使用的一张表，不是网络。它只有 22 kB，包含站立、0.6–2.2 m/s 的九种走路速度和 1.8–5 m/s 的八种跑步速度。每一项都是可以一直走下去的一步：用多长时间，脚跟、前脚掌和脚趾何时着地、何时离地，以及八个姿势，每个 54 个数。下一步就是它的镜像。
+
+**来源。** 全部由求解器自己找到，依据是带重量的骨架、运动定律、几项习惯，以及 `runtime/steps.js` 里费力的代价。没有使用录制数据、本库的动作或其他模型。这些代价经过人工调整，见[迈步目前的限制](../docs/STEPS.zh-CN.md#目前的限制)。
+
+**表中没有的速度。** 求解器从相邻两项的混合开始。在测试中，这样的混合最多需要 0.04 倍体重的凭空而来的力，求解后的步子不到 0.003。
+
+**重新生成。** 在 Apple M5 Max 上约需半分钟。
+
+```sh
+mkdir -p local/steps
+python -m movement.body local/steps/body.json
+node learning/gaits_teacher.js local/steps/body.json local/steps/gaits.json
+```
+
+在独立副本中把结果复制到 `model/gaits.json`，然后运行 `python build_viewer.py` 和测试。
+
 ---
 
 [Ajian Motion](../README.zh-CN.md)

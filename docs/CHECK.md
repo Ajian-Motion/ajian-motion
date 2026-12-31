@@ -36,6 +36,7 @@ watch    nothing over the limits
 | grip | Friction the feet need: sideways force over downward force, while they carry 0.8 body weights or more | 1.0 |
 | balance | Distance of the pressure point from the sole points, while the contacts stay unchanged for 0.3 s before and after | 5 cm for 0.1 s |
 | physics | Force and twist of the whole body that neither its weight nor the floor can explain, read over a twentieth of a second. Turning of every limb counts. The first two numbers are averages in body weights, the brackets hold the largest value and its time. | None. It compares clips. |
+| shoves | Only for [clips that were shoved](STEPS.md). How hard a push from outside is, how long it lasts and when it comes. The clip names it itself. The other lines take it as given. | None |
 
 The limits are the constants at the top of `movement/check.py`. `--out` writes the measurements as JSON in metres, seconds, degrees and g: the largest value of each line and a `found` list with `kind`, `at`, `value` and `text`.
 

@@ -52,6 +52,24 @@ node learning/moves_exam.js local/moves/body.json local/moves/exam-3.json local/
 
 別のコピーで `local/moves/3.json` を `model/moves.json` として置き、`python build_viewer.py` とテストを実行してください。新しい技は、`runtime/moves.js` にレシピと設定範囲を書くだけで追加できます。エキスパートがなくてもすぐに使え、あれば速くなります。
 
+## 安定した一歩
+
+`gaits.json` は[足の運び](../docs/STEPS.ja.md)に使う表で、ネットワークではありません。22 kB の中に、立ち姿、0.6〜2.2 m/s の9通りの歩き、1.8〜5 m/s の8通りの走りが入っています。どの項目も、いつまでも続けられる一歩です。かかる時間、かかと、足指の付け根、つま先が床に着く時刻と離れる時刻、そして54個の数からなるポーズが8つあります。次の一歩はその鏡像です。
+
+**出どころ。** すべてソルバーが自分で見つけました。使ったのは、重さのある骨格、運動の法則、いくつかの癖、`runtime/steps.js` にある力の負担の重みです。収録データも、このライブラリのクリップも、ほかのモデルも使っていません。重みは調整してあります。[足の運びの現在の制限](../docs/STEPS.ja.md#現在の制限)をご覧ください。
+
+**表にない速さ。** 隣り合う2つを混ぜたものから計算を始めます。テストでは、混ぜただけの動きに必要な「出どころのない力」は最大で体重の 0.04 倍、計算後の一歩では 0.003 倍未満でした。
+
+**再現の手順。** Apple M5 Max で約30秒かかります。
+
+```sh
+mkdir -p local/steps
+python -m movement.body local/steps/body.json
+node learning/gaits_teacher.js local/steps/body.json local/steps/gaits.json
+```
+
+別のコピーで結果を `model/gaits.json` として置き、`python build_viewer.py` とテストを実行してください。
+
 ---
 
 [Ajian Motion](../README.ja.md)

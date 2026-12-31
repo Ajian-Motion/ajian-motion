@@ -85,10 +85,10 @@ The poses are wishes. The solver keeps what the laws allow and changes the rest.
 
 - Only the soles can push. Cartwheels, handstands, falls, walls and props are out of reach for now.
 - The body has the proportions of the portable skeleton and average segment weights. The strength limits are round numbers for an athletic adult. In a hard take-off or landing a joint may pass its limit by up to a third for a few frames, after a full twist by up to a half.
-- The feet stand still before, between and after the flights. A run-up is not possible yet.
+- In 36–43 the feet stand still before, between and after the flights. [Steps](STEPS.md) and jumps cannot be joined yet, so there is no run-up.
 - The fingers follow `grip`. They are not solved.
 - The laws hold from frame to frame, 60 times a second. A finer simulation of the same take-off lands a full twist about 14 degrees away, the other examples within 4.
-- The result is a clip. It keeps no balance of its own and cannot react to a push while it plays.
+- The result is a clip. 36–43 cannot react to a push while they play. [44–49](STEPS.md) can.
 - Locomotion 08–10 and the saved tracks do not go through the solver. `--check` shows what they need from nowhere.
 
 ## Where the ideas come from

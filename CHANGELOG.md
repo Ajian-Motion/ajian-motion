@@ -1,4 +1,4 @@
-# Unreleased · Physics moves
+# Unreleased · Physics moves and steps
 
 ## English
 
@@ -8,6 +8,9 @@
 - `--set` changes a move, `--move` solves one you write yourself from a few poses. [Physics moves](docs/PHYSICS.md)
 - `--check` has a new line that says how much of a clip neither gravity nor the floor can explain. Its mass centre now counts every limb. The older examples keep their verdicts.
 - Routes that start from rest or speed up to a run have fewer jerks, drops and sliding feet. Over 20 routes with 24 seeds each, clips with a clear fault fell from 133 to 52. The bundled presets are unchanged.
+- Six more examples, 44–49, that find their own steps: shoved from behind, from the side and while running, walk, turn and stop, run and stop, and an errand. For every order the solver compares several ways to step and takes the one that costs least. [Steps](docs/STEPS.md)
+- Press on the body in the viewer, drag and let go to shove it. It reacts from that very moment. A list shows the ways it weighed. A journey opened from a file can be shoved as well.
+- `--move` also solves a list of orders: stand, walk, run, turn and be shoved. `--check` takes a shove that the clip names as given and lists it.
 
 ## 简体中文
 
@@ -17,6 +20,9 @@
 - `--set` 调整动作，`--move` 求解你自己用几个姿势编写的动作。[物理动作](docs/PHYSICS.zh-CN.md)
 - `--check` 新增一行，说明一段动作中有多少力无法用重力和地面解释。质心现在计入每个肢体，原有示例的检查结论不变。
 - 路线中从静止起跑或加速到奔跑时，突然抽动、身体下沉和滑步的情况减少。20 条路线各用 24 个种子测试，有明显问题的片段从 133 个降到 52 个。自带的预设保持不变。
+- 又新增 44–49 号六个示例，它们自己决定怎么迈步：走路时背后被推、站立时侧面被推、跑步时侧面被推、走转停、跑步急停和跑一趟。每条指令，求解器都会比较几种迈步方式，选最省力的一种。[迈步](docs/STEPS.zh-CN.md)
+- 在播放器里按住身体拖动再松开，就能推它。它从那一刻开始反应，列表会显示它权衡过的方式。从文件打开的路程也可以推。
+- `--move` 也可以求解一串指令：站、走、跑、转弯和被推。`--check` 把动作文件写明的推力当作已知条件，并单独列出。
 
 ## 日本語
 
@@ -26,6 +32,9 @@
 - `--set` で動きを調整し、`--move` で自分の書いた数個のポーズから動きを計算できます。[物理モーション](docs/PHYSICS.ja.md)
 - `--check` に、重力と床では説明できない力を示す行を追加しました。重心はすべての部位を含めて計算するようになりました。既存サンプルの判定は変わりません。
 - 静止からの走り出しや走りへの加速で、動きのカクつき、体の沈み込み、足の滑りが減りました。20本の経路をそれぞれ24通りのシードで試し、はっきりした問題のあるクリップは133本から52本になりました。同梱のプリセットに変更はありません。
+- 足の運びを自分で決める6本、44〜49番を追加しました。歩いていて背中を押される、立っていて横から押される、走っていて横から押される、歩いて曲がって止まる、走って止まる、おつかいです。指示ごとにいくつかの踏み出し方を比べ、いちばん楽なものを選びます。[足の運び](docs/STEPS.ja.md)
+- ビューアで体をつかんでドラッグし、離すと押せます。まさにその瞬間から反応し、比べた踏み出し方を一覧で表示します。ファイルから開いた道のりでも押せます。
+- `--move` で、立つ、歩く、走る、曲がる、押されるという指示の並びも計算できます。`--check` は、クリップに書かれた押す力を与えられたものとして扱い、一覧に表示します。
 
 # Ajian Motion 6.4.0 · Day 1
 

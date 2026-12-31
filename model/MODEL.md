@@ -58,6 +58,24 @@ node learning/moves_exam.js local/moves/body.json local/moves/exam-3.json local/
 
 Copy `local/moves/3.json` to `model/moves.json` in a separate checkout, then run `python build_viewer.py` and the tests. A new skill is a recipe in `runtime/moves.js` with its ranges. It works without an expert from the first day and gets faster with one.
 
+## Steady steps
+
+`gaits.json` is a table for [steps](../docs/STEPS.md), not a network. In 22 kB it holds standing, walking at nine speeds from 0.6 to 2.2 m/s and running at eight from 1.8 to 5 m/s. Every entry is one step that can go on for ever: how long it takes, when heel, ball and toes meet and leave the floor, and eight poses of 54 numbers. The next step is its mirror image.
+
+**Provenance.** The solver found all of them by itself from a skeleton with weight, the laws of motion, a few habits and the prices of effort in `runtime/steps.js`. No recording, no clip of this library and no other model was used. The prices were tuned. See [what steps leave out](../docs/STEPS.md#what-it-leaves-out).
+
+**In between.** At a speed that is not in the table the solver starts from a mix of its two neighbours. In the tests such a mix needs at most 0.04 body weights from nowhere, and the solved step less than 0.003.
+
+**Reproduce.** This takes about half a minute on an Apple M5 Max.
+
+```sh
+mkdir -p local/steps
+python -m movement.body local/steps/body.json
+node learning/gaits_teacher.js local/steps/body.json local/steps/gaits.json
+```
+
+Copy the result to `model/gaits.json` in a separate checkout, then run `python build_viewer.py` and the tests.
+
 ---
 
 [Ajian Motion](../README.md)

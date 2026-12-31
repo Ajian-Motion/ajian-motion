@@ -14,6 +14,8 @@ Generated gait and route clips carry an optional `stride` object with generation
 
 Physics moves carry a `move` object with the skill and its settings or the label of the recipe, the gravity and the force from nowhere that is left. Next to `poses`, `floor` holds twelve numbers for every pose: for the left foot and then the right, the push of the floor (x, y, z in body weights) and the point where it presses (x, y, z in metres). To write a move, see [Physics moves](PHYSICS.md#write-your-own-move).
 
+In [clips that find their own steps](STEPS.md), a journey keeps its list in `move.orders`. `move.chose` says for every order when it began, which way the body took and the price of each way it tried. Only the difference between two prices has a meaning. `shoves` lists the pushes from outside: `from` is the first frame, and every row of `rows` holds the force (x, y, z in body weights) and the point where it acts (x, y, z in metres).
+
 ## Chopping
 
 For chop-wrist keep the kitchen block and knife trajectory together. They carry seven contact times, blade poses, slice positions and the timing of the hand controls. On import the player uses the bundled cutting stage with the matching frame count and duration. The local AC02 file supplies the grip shapes and skinning. BVH contains body animation only.

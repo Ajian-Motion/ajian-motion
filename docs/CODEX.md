@@ -20,6 +20,12 @@ Open the full kit or the source checkout in Codex. Copy one request below. For s
 
 [Physics moves](PHYSICS.md)
 
+## A body that catches itself
+
+> Use the Ajian Motion Skill. Write a journey file: stand for half a second, walk at 1.4 m/s, get shoved to the left after four steps, turn 90 degrees to the right three steps later, then stop. Solve it, save the JSON under local/ and check it. Tell me which way the body took after the shove, what the other ways would have cost and how to play it. Leave character consent to me.
+
+[Steps](STEPS.md)
+
 ## A new gesture
 
 > Use the Ajian Motion Skill. Compose a four-second stationary greeting, shifting weight to the right and waving twice with the right hand while nodding once. Save the scene separately. Generate one version with 7 keys and another with 21. Keep the timing identical. Report which commands ran and where to preview both tracks.
