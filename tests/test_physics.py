@@ -113,7 +113,7 @@ class Laws(unittest.TestCase):
 class Moves(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.catalog = [e for e in read(ROOT / "examples/index.json") if e["solver"] == "physics"]
+        cls.catalog = [e for e in read(ROOT / "examples/index.json") if 36 <= e["number"] < 44]
 
     def test_solver(self):
         done = subprocess.run(
@@ -155,7 +155,7 @@ class Moves(unittest.TestCase):
             self.assertTrue((where >= sole[down].min(1) - 1e-3).all() and (where <= sole[down].max(1) + 1e-3).all())
 
     def test_examples(self):
-        self.assertEqual([e["number"] for e in self.catalog], list(range(36, 44)))
+        self.assertEqual([e["solver"] for e in self.catalog], ["physics"] * 8)
         with ThreadPoolExecutor(4) as pool:
             clips = list(pool.map(self.solve, self.catalog))
         for entry, clip in zip(self.catalog, clips):

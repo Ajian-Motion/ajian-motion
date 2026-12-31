@@ -11,7 +11,7 @@ from scipy.signal import savgol_filter
 from scipy.spatial import ConvexHull, QhullError
 from scipy.spatial.transform import Rotation
 from . import rig as g
-from .physics import mass_centre, summary, unexplained
+from .physics import mass_centre, shoved, summary, unexplained
 
 G = 9.81
 # A resting sole point stays within 4 mm of the level it stands on in every bundled clip. Swing passes higher.
@@ -194,6 +194,10 @@ def measure(track):
     weight = float((track.get('move') or {}).get('gravity', G))  # a physics move may take place on the moon
     smooth = savgol_filter(centre, w, 3, axis=0)
     acc = savgol_filter(centre, w, 3, deriv=2, delta=dt, axis=0)
+    # A shove is known. What it alone would do to the mass centre, read through the same filter, is not the floor's work.
+    shove = shoved(track)
+    carried = np.cumsum(np.r_[np.zeros((1, 3)), np.cumsum(shove[:-1, :3], 0)], 0)*weight*dt**2
+    acc -= savgol_filter(carried, w, 3, deriv=2, delta=dt, axis=0)
     inner = np.zeros(n, bool)
     inner[w//2:n-w//2] = True
     drop = np.where(inner, -acc[:, 1]/weight, 0)
@@ -230,7 +234,7 @@ def measure(track):
     out['lean'] = float(lean.max())
     # The whole body at once, turning momentum included. A measure to compare clips by, not a fault: a seat, a hand on a
     # table or a stylised run needs help that the floor cannot give, and may still be right.
-    rest = unexplained(p, D, dt, level, weight)
+    rest = unexplained(p, D, dt, level, weight, shove)
     out['nowhere'] = {k: round(v, 4) for k, v in summary(rest, dt).items()}
     for a, b in runs(lean >= LEAN):
         # A body that turns can lean further than its mass centre alone allows, so the whole body has the last word.
@@ -244,6 +248,10 @@ def measure(track):
     out['found'].sort(key=lambda e: e['at'])
     if track.get('props'):
         out['props'] = sorted(track['props'])
+    if shove.any():
+        hit, size = np.flatnonzero(shove[:, :3].any(1)), np.linalg.norm(shove[:, :3], axis=1)
+        out['shoves'] = [dict(at=at(a), lasts=round((b-a)*dt, 3), most=round(float(size[a:b].max()), 3))
+                         for a, b in ((h[0], h[-1]+1) for h in np.split(hit, np.flatnonzero(np.diff(hit) > 1)+1))]
     return out
 
 
@@ -280,6 +288,9 @@ def report(name, m):
         rows.insert(2, line('dip', ''))
     if abs(m['level']) >= DIP:
         rows.append('level    the feet stand %.1f cm %s y = 0' % (abs(m['level'])*100, 'above' if m['level'] > 0 else 'below'))
+    if 'shoves' in m:
+        rows.append('shoves   '+' | '.join('%.1f body weights at most for %.2f s from %.2f s' % (s['most'], s['lasts'], s['at'])
+                                           for s in m['shoves'])+' | taken as given')
     if 'props' in m:
         rows.append('props    %s | only the floor is counted as support' % ', '.join(m['props']))
     times = sorted({(e['at'], e['kind']) for e in worst.values()})
