@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import json
+from movement.body import body_info
 from movement.format import ROOT, read, rig_info, fit_sparse, KEY_COUNTS
 
 def text(path):
@@ -17,6 +18,8 @@ def main():
             entry['props'] = track.get('props',{})
         else:
             entry['track'] = track
+            if 'move' in meta:
+                entry['recipe'] = read(ROOT/meta['move'])
             if meta['solver']=='gait' and 'turns' in meta:
                 entry['turnTracks'] = {side: read(ROOT/file) for side,file in meta['turns'].items()}
         cards.append(entry)
@@ -24,12 +27,14 @@ def main():
                 cuttingShaders=read(ROOT/'viewer/cutting-shaders.json'),
                 asset=read(ROOT/'viewer/character.json'),
                 locales=read(ROOT/'viewer/locales.json'),
+                body=body_info(),
+                moves=read(ROOT/'model/moves.json'),
                 terms=dict(ja=text('licenses/AJIAN-CHARACTER.ja.md'),en=text('licenses/AJIAN-CHARACTER.md'),zh=text('licenses/AJIAN-CHARACTER.zh-CN.md')))
     # Ignore UI language and line ending changes. Renew consent when the terms change.
     terms = json.dumps([data['asset']['license'], data['terms']], sort_keys=True)
     data['agreementId'] = hashlib.sha256(terms.encode()).hexdigest()
     js = ['const LIBRARY='+json.dumps(data,separators=(',',':'),allow_nan=False).replace('</','<\\/')+';']
-    for script in ['runtime/dense.js','runtime/sparse.js','viewer/geometry.js','viewer/actor.js','viewer/cutting.js','viewer/stage.js','viewer/studio.js']:
+    for script in ['runtime/dense.js','runtime/sparse.js','runtime/physics.js','runtime/moves.js','viewer/geometry.js','viewer/actor.js','viewer/cutting.js','viewer/stage.js','viewer/lab.js','viewer/studio.js']:
         js.append(text(script))
     body='\n;\n'.join(js)
     if '</script' in body.lower():raise ValueError('Unexpected script end')

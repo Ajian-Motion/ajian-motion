@@ -249,3 +249,47 @@ footer:has(#strideBar:not([hidden])) #note{display:none}
  #strideBar button{font-size:11px;padding:0 6px}
  #strideBar #copyMotion svg{display:none}
 }
+/* Physics moves: a card of sliders over the stage. */
+#lab{position:absolute;right:var(--gap);top:calc(var(--gap) + 58px);width:272px;padding:10px 12px 12px;border:1px solid #2343371c;border-radius:16px;background:#fffefae8;box-shadow:var(--shadow);backdrop-filter:blur(12px);font-size:12.5px}
+.labHead{display:flex;gap:6px}
+#lab .segmented{flex:1;min-height:34px;padding:2px;box-shadow:none}
+#lab .segmented button{flex:1;padding:0 4px;min-height:28px;font-size:12px}
+#lab .segmented button[aria-pressed=true]{color:white;background:var(--leaf)}
+#lab .square{width:34px;min-height:34px;height:34px;padding:0;box-shadow:none}
+#fold svg{transform:rotate(180deg)}#lab.folded #fold svg{transform:none}
+#lab.folded :is(#dials,.labFoot){display:none}
+#nowhere{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;margin:10px 2px 0;color:var(--soft)}
+#nowhere span{grid-column:1/-1}
+#lack{font-variant-numeric:tabular-nums;color:var(--ochre)}
+.honest #lack{color:var(--jade)}
+.gauge{height:6px;border-radius:6px;background:#e4eae2;overflow:hidden}
+#gauge{display:block;height:100%;width:0;border-radius:6px;background:var(--ochre);transition:width .18s,background .3s}
+.honest #gauge{background:var(--jade)}
+#dials{display:grid;gap:7px;margin:12px 2px 0}
+#dials label{display:grid;grid-template-columns:1fr auto;gap:0 8px;line-height:1.35;color:#435952}
+#dials output{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+#dials input{grid-column:1/-1;width:100%;margin:0;height:18px;cursor:pointer;appearance:none;background:none;border-radius:8px;--progress:0%;--track:linear-gradient(90deg,var(--jade) var(--progress),#dfe6df var(--progress))}
+#dials input::-webkit-slider-runnable-track{height:4px;border-radius:8px;background:var(--track)}
+#dials input::-moz-range-track{height:4px;border-radius:8px;background:var(--track)}
+#dials input::-webkit-slider-thumb{appearance:none;border:2px solid white;border-radius:50%;width:15px;height:15px;background:var(--jade);box-shadow:0 1px 5px #16433455;margin-top:-5.5px}
+#dials input::-moz-range-thumb{border:2px solid white;border-radius:50%;width:11px;height:11px;background:var(--jade);box-shadow:0 1px 5px #16433455}
+.labFoot{display:flex;gap:6px;margin-top:11px}
+.labFoot button{flex:1;min-height:32px;padding:0 6px;font-size:12px;gap:6px;border:1px solid #d1dbd3}
+.labFoot svg{width:15px;height:15px}
+.labFoot button[aria-pressed=true]{background:var(--mist);color:var(--jade);border-color:#c4e2d4}
+#lab.solving #gauge{animation:solving .7s ease-in-out infinite alternate}
+@keyframes solving{to{opacity:.55}}
+body.focus #lab{display:none}
+@media(max-width:850px){
+ #lab{right:10px;top:auto;bottom:58px;width:min(272px,calc(100% - 20px));padding:8px 10px 9px}
+ #dials{gap:3px;margin-top:8px}#dials input{height:24px}
+ #nowhere{margin-top:7px}.labFoot{margin-top:7px}
+}
+/* On a phone the sliders stand in two columns, so that the body stays in view above them. */
+@media(max-width:620px){
+ #lab{left:10px;width:auto;display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}
+ .labHead,#nowhere{grid-column:1/-1}
+ #nowhere{grid-template-columns:auto 1fr auto;margin:5px 2px}#nowhere span{grid-column:auto}
+ #dials{display:contents}.labFoot{align-self:center;margin:0}.labFoot svg{display:none}
+}
+@media(max-height:750px) and (min-width:851px){#lab{top:calc(var(--gap) + 48px)}#dials{gap:3px;margin-top:8px}}
