@@ -23,7 +23,11 @@ AGENTS.md と ajian-motion/.agents/skills/ajian-motion/SKILL.md を読み、
 
 生成したモーションは、**自分で作ったキャラクター**を含め、互換性のある人型リグを持つキャラクターにリターゲットできます。
 
-**[フルキットをダウンロード · v6.3.1](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.1/Ajian-Motion-6.3.1-Full-Kit.zip)**　 阿笺 AC02・全18種のモーション・オフラインビューア付き
+**[フルキットをダウンロード · v6.4.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Full-Kit.zip)**　 阿笺 AC02・全18種のモーション・オフラインビューア付き
+
+**Day 1 · 歩行、ランニング、全力疾走。** 08・09・10番で直進、左折、右折を選び、「指示をコピー」で Codex に渡せます。角度や速さ、長さを変えて新しい動きを作れます。
+
+**[モーション9本のみをダウンロード · JSON と BVH](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Day1-Motions.zip)**　·　[移動の設定](docs/MOTIONS.ja.md)
 
 初回は英語で表示されます。右上で簡体字中国語または日本語に切り替えると、選択した言語がブラウザに保存されます。「骨格のみ表示」でも動きを確認できます。
 
@@ -58,19 +62,19 @@ Python 3.10 または 3.11、NumPy、SciPy を使います。ポーズ補間に�
 
 ```sh
 python motion.py --list
-python motion.py --example run --seconds 4 --speed 3.42 --out local/run.json
+python motion.py --example run --seconds 4 --speed 3.42 --turn 60 --out local/run.json
 python motion.py --example 06-wave --out local/wave.bvh
 python motion.py --check local/run.json
 ```
 
 「モーションを開く」から `local/run.json` を選びます。BVH は対応するアニメーション編集ソフトに読み込めます。再実行時は別の出力名を指定してください。`--check` は完成したクリップを床と重力に照らして測定し、確認すべき時刻を表示します。詳しくは[動きを確認する](docs/CHECK.ja.md)をご覧ください。
 
-**`main` ブランチで選べる会話中の手ぶり**　指差し、幅の表現、言葉の強調に[時間指定の手ぶり](docs/FORMAT.ja.md#位置を指し幅を示す)を使えます。`gesture` を省くと元の動きが保たれます。ソース版で[6秒の例](docs/hands.json)を試せます。
+**会話中の手ぶり**　指差し、幅の表現、言葉の強調に[時間指定の手ぶり](docs/FORMAT.ja.md#位置を指し幅を示す)を使えます。`gesture` を省くと元の動きが保たれます。[6秒の例](docs/hands.json)を試せます。
 
-## 6.3 でできること
+## 6.4 でできること
 
-- **生成**　歩行、ランニング、全力疾走にそれぞれ専用の制御があります。振り向き、重心移動、手振りなどを時間軸に沿って組み合わせることもできます。
-- **補間**　両足を固定した独自のモーションには、7、13、21 個のキーポーズを選べます。初期値は 21 です。[公開モデル](model/MODEL.ja.md)は合成した軌道で学習しています。
+- **生成**　歩きながら、または走りながら向きを変えたり、1本の経路の中で速度を変えたりできます。振り向き、重心移動、手振りなども時間軸に沿って組み合わせられます。
+- **補間**　両足を固定した独自のモーションには、7、13、21 個のキーポーズを選べます。初期値は 21 です。[6.3 のポーズ補間モデル](model/MODEL.ja.md)は合成した軌道で学習しています。
 - **再利用**　保存済みのモーションがほかに15本あります。これらは元の軌道を再生するため、キーポーズ数の設定は影響しません。
 - **書き出し**　51関節に対応しています。JSON には小道具の軌道も保存できます。BVH は身体の動きのみです。対応 VRM への転送は実験段階です。
 

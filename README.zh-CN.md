@@ -20,7 +20,11 @@ https://github.com/Ajian-Motion/ajian-motion/releases/latest
 
 生成的动画可以通过重定向用在任何骨骼兼容的人形角色上，**包括你自己创作的角色**。
 
-**[下载完整体验包 · v6.3.1](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.1/Ajian-Motion-6.3.1-Full-Kit.zip)**　 含阿笺 AC02、18 个动作和离线播放器
+**[下载完整体验包 · v6.4.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Full-Kit.zip)**　 含阿笺 AC02、18 个动作和离线播放器
+
+**Day 1 · 走路、奔跑与冲刺。** 在 08、09、10 号里选直行、左转或右转，点击「复制提示词」发给 Codex。改一下角度、速度或时长，就能生成自己的版本。
+
+**[单独下载 9 段动作 · JSON 和 BVH](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Day1-Motions.zip)**　·　[查看移动参数](docs/MOTIONS.zh-CN.md)
 
 首次打开默认显示英文。右上角可切换简体中文或日文，浏览器会记住选择。选择「仅看骨骼」可直接预览动作。
 
@@ -55,19 +59,19 @@ https://github.com/user-attachments/assets/8c3f7da9-b5dd-4124-b28f-92c16dbbc24f
 
 ```sh
 python motion.py --list
-python motion.py --example run --seconds 4 --speed 3.42 --out local/run.json
+python motion.py --example run --seconds 4 --speed 3.42 --turn 60 --out local/run.json
 python motion.py --example 06-wave --out local/wave.bvh
 python motion.py --check local/run.json
 ```
 
 点击「打开动作」选择 `local/run.json`，BVH 可导入兼容的动画编辑器。再次运行时请换一个输出文件名。`--check` 会对照地面和重力测量完成的动作，并给出该看的时间点，详见[检查动作](docs/CHECK.zh-CN.md)。
 
-**`main` 分支新增可选对话手势**　需要指方向、比划宽度或强调某个词时，可以添加[定时手势](docs/FORMAT.zh-CN.md#指出位置并比划宽度)。省略 `gesture` 就保留原动作。使用源码版可试跑[六秒示例](docs/hands.json)。
+**可选的对话手势**　需要指方向、比划宽度或强调某个词时，可以添加[定时手势](docs/FORMAT.zh-CN.md#指出位置并比划宽度)。省略 `gesture` 就保留原动作。可试跑[六秒示例](docs/hands.json)。
 
-## 6.3 能做什么
+## 6.4 能做什么
 
-- **生成动作**　走路、跑步、冲刺各有一个控制器。也可以在时间线上组合转头、移重心、挥手等事件。
-- **重建动作**　对双脚固定的自定义动作，可选 7、13 或 21 个关键姿势，默认 21。[公开模型](model/MODEL.zh-CN.md)使用合成轨迹训练。
+- **生成动作**　走路、奔跑和冲刺都能转弯，一条路线里可以连续变速。也可以在时间线上组合转头、移重心、挥手等事件。
+- **重建动作**　对双脚固定的自定义动作，可选 7、13 或 21 个关键姿势，默认 21。[6.3 的关键姿势重建模型](model/MODEL.zh-CN.md)使用合成轨迹训练。
 - **复用轨迹**　另有 15 个保存好的完整动作。播放器按原轨迹播放，调整关键姿势数量只影响自定义重建。
 - **导出骨骼**　输出 51 个关节。JSON 可保留道具轨迹，BVH 仅含身体动作。兼容 VRM 的迁移功能仍在实验中。
 

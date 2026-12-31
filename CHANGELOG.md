@@ -1,3 +1,23 @@
+# Ajian Motion 6.4.0 · Day 1
+
+## English
+
+- Walk, run and sprint with turns, speed changes and new arm swing and foot contact. Choose a direction in 08–10 and copy the settings into a prompt. The other 15 entries and the existing scene controller keep their original motion.
+- The kit also includes the motion checker, finger follow and timed hand gestures.
+- [Movement controls](docs/MOTIONS.md) · `--speed` · `--turn` · `--seed` · `--route`
+
+## 简体中文
+
+- 更新走路、奔跑和冲刺的步态、摆臂及落脚，支持转弯和连续变速。08–10 号可切换方向并复制提示词。其余 15 个动作和原场景控制器保持原有表现。
+- 完整体验包也包含动作检查、手指跟随和定时对话手势。
+- [查看移动参数](docs/MOTIONS.zh-CN.md) · `--speed` · `--turn` · `--seed` · `--route`
+
+## 日本語
+
+- 歩行、ランニング、全力疾走の歩幅、腕振り、接地を調整しました。移動中の方向転換や加減速に対応し、08〜10番で方向の選択と指示のコピーができます。ほかの15本と既存のシーンの動きはそのままです。
+- 動作チェック、指の追従、会話中の手ぶりもフルキットで使えます。
+- [移動の設定](docs/MOTIONS.ja.md) · `--speed` · `--turn` · `--seed` · `--route`
+
 # Ajian Motion 6.3.1
 
 ## English

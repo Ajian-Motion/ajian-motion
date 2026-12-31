@@ -9,6 +9,7 @@ venv/
 *.glb
 *.blend*
 *.npz
+!model/stride-v1.npz
 *.zip
 *.bvh
 *.mp4

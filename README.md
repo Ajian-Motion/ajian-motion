@@ -21,7 +21,11 @@ Then ask me what motion I'd like to create next.
 
 You can retarget the generated animation to any character with a compatible humanoid rig, **including characters you create yourself**.
 
-**[Download the full kit · v6.3.1](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.3.1/Ajian-Motion-6.3.1-Full-Kit.zip)**　 Includes Ajian AC02 · 18 motions · Offline viewer
+**[Download the full kit · v6.4.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Full-Kit.zip)**　 Includes Ajian AC02 · 18 motions · Offline viewer
+
+**Day 1 · Walk, run and sprint.** Select 08, 09 or 10, choose straight, left or right, then use **Copy prompt** to regenerate that movement with Codex. Adjust the angle, speed or duration in the prompt.
+
+**[Get the nine motions · JSON + BVH](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Day1-Motions.zip)**　·　[Movement controls](docs/MOTIONS.md)
 
 The viewer opens in English the first time. You can switch to Simplified Chinese or Japanese in the upper right. Choose **Skeleton only** to preview without the character.
 
@@ -56,19 +60,19 @@ Use Python 3.10 or 3.11 with NumPy and SciPy. For pose reconstruction, also inst
 
 ```sh
 python motion.py --list
-python motion.py --example run --seconds 4 --speed 3.42 --out local/run.json
+python motion.py --example run --seconds 4 --speed 3.42 --turn 60 --out local/run.json
 python motion.py --example 06-wave --out local/wave.bvh
 python motion.py --check local/run.json
 ```
 
 Choose **Open motion** and select `local/run.json`. Import the BVH into a compatible animation editor. Use a new output name on each run. `--check` measures a finished clip against the floor and gravity and names the times to watch. See [Check a motion](docs/CHECK.md).
 
-**Optional dialogue gestures on `main`**　Add a [timed hand gesture](docs/FORMAT.md#show-a-location-and-a-width) to point, show a width or emphasize a word. Omit `gesture` to keep the existing motion. Try [the six-second scene](docs/hands.json) with the source checkout.
+**Optional dialogue gestures**　Add a [timed hand gesture](docs/FORMAT.md#show-a-location-and-a-width) to point, show a width or emphasize a word. Omit `gesture` to keep the existing motion. Try [the six-second scene](docs/hands.json).
 
-## What 6.3 does
+## What 6.4 does
 
-- **Generate** walks, runs and sprints with three gait controllers. Compose gestures from timed events such as a look, weight shift or wave.
-- **Reconstruct** planted-foot motion with 7, 13 or 21 key poses. The default is 21. The [public model](model/MODEL.md) was trained on synthetic trajectories.
+- **Generate** Walk, run or sprint through a curve. Change pace on a single continuous route. Compose gestures from timed events such as a look, weight shift or wave.
+- **Reconstruct** planted-foot motion with 7, 13 or 21 key poses. The default is 21. The [The 6.3 pose-reconstruction model](model/MODEL.md) was trained on synthetic trajectories.
 - **Reuse** 15 saved motion tracks. The viewer plays these as authored. Changing the reconstruction setting affects custom input only.
 - **Export** 51 joints. JSON can keep prop paths. BVH carries body motion alone. Transfer to a compatible VRM is experimental.
 

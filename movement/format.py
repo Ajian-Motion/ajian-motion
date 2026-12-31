@@ -69,22 +69,8 @@ def fit_sparse(track, count=DEFAULT_KEYS):
         q=x[grid]
     return comp(dict(grid=grid,u=[i/40 for i in grid],poses=q,sec=t))
 
-def gait(kind,speed=None,seconds=None):
-    from . import coordinated_run, locomotion, sprint
-    if kind not in ('run','walk','sprint'):raise ValueError(kind)
-    s=float(seconds if seconds is not None else (5.4 if kind=='sprint' else 4))
-    if not 1.5<=s<=9:raise ValueError('Seconds must be in [1.5, 9]')
-    if kind=='run':
-        v=float(speed if speed is not None else 3.42)
-        if not 1.92<=v<=4.05:raise ValueError('Run speed must be 1.92 to 4.05 m/s')
-        actor=coordinated_run.generate(v,s)
-    elif kind=='walk':
-        v=float(speed if speed is not None else 1.18)
-        if not .85<=v<=1.48:raise ValueError('Walk speed must be 0.85 to 1.48 m/s')
-        actor=locomotion.generate(v,False,s)
-    else:
-        if speed is not None:raise ValueError('Sprint uses a built-in acceleration curve')
-        actor=sprint.race(dur=s)
-    root,q=actor.finish()
-    poses=resample(np.column_stack((root,q.reshape(len(root),-1))),np.linspace(0,1,round(s*60)+1))
-    return dict(duration=s,poses=rows(poses))
+def gait(kind, speed=None, seconds=None, *, turn=None, seed=None):
+    """Generate locomotion on the neutral skeleton without loading an example clip."""
+    from .stride import generate
+    return generate(kind, speed, seconds, turn=0 if turn is None else turn,
+                    seed=244 if seed is None else seed)

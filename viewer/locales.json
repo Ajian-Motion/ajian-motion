@@ -1,5 +1,13 @@
 {
   "zh": {
+    "Straight": "直行",
+    "Turn left": "左转",
+    "Turn right": "右转",
+    "Copy prompt": "复制提示词",
+    "Prompt copied": "已复制，粘贴给 Codex 即可",
+    "Copy the selected text": "请复制下方提示词",
+    "Close prompt": "关闭",
+    "Motion prompt": "请在我本机的 Ajian Motion 6.4 或更新版本里阅读 AGENTS.md 和项目 Skill。在 motion.py 所在目录使用以下参数重新生成这个动作，分别输出 JSON 和 BVH 存入 local 下的新文件。把 --out 加在命令末尾，不要覆盖已有文件。生成后用 --check 检查 JSON，并告诉我如何在播放器里打开它。人物协议由我自己确认。\n{cmd}",
     "Selected motions": "精选动作",
     "Open motion": "打开动作",
     "Load Ajian": "加载阿笺",
@@ -101,6 +109,14 @@
     "Forget on this device": "清除本机确认记录"
   },
   "ja": {
+    "Straight": "直進",
+    "Turn left": "左折",
+    "Turn right": "右折",
+    "Copy prompt": "指示をコピー",
+    "Prompt copied": "コピーしました。Codex に貼り付けてください",
+    "Copy the selected text": "下の指示をコピーしてください",
+    "Close prompt": "閉じる",
+    "Motion prompt": "ローカルの Ajian Motion 6.4 以降で AGENTS.md とプロジェクトの Skill を読んでください。motion.py がある場所で次のパラメータからこの動きを作り、コマンドの末尾に --out を付けて local 内の新しい JSON と BVH にそれぞれ保存してください。既存ファイルは上書きしないでください。JSON を --check で確認し、プレビューでの開き方を教えてください。キャラクターの規約は私が確認します。\n{cmd}",
     "Selected motions": "モーション一覧",
     "Open motion": "モーションを開く",
     "Load Ajian": "阿笺を読み込む",
@@ -202,6 +218,7 @@
     "Forget on this device": "同意の記録を消去"
   },
   "en": {
+    "Motion prompt": "Use my local Ajian Motion 6.4 or later. Read AGENTS.md and the project Skill. From the folder containing motion.py, regenerate this motion with these settings. Run the command twice, appending --out with a fresh path under local/ for JSON and then BVH. Keep my existing files. Check the JSON with --check and explain how to open it in the viewer. Leave character consent to me.\n{cmd}",
     "Landscape": "Landscape backdrop",
     "Search motions": "Search by name or number",
     "Previous frame": "Previous frame (,)",
