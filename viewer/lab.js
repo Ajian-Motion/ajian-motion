@@ -17,30 +17,38 @@ const MoveLab=(()=>{
   return crew
  }
 
- function create({body,experts:file,gaits}){
+ function create({body,experts:file,gaits,reflexes}){
   const maker=Moves.create(body),experts=Moves.experts(file),{engine}=maker;
   let made=null,run=null,news=null,walker=null,crew,fresh=null,journey=null;
   // Orders for the legs. Whoever can help gets the same journey and passes on what it finds.
   function staff(){
-   walker??={kit:Steps.create(body),table:Steps.gaits(gaits),known:Steps.memory()};
+   if(!walker){const kit=Steps.create(body);walker={kit,table:Steps.gaits(gaits),known:Steps.memory(),react:Reflexes.create(kit,reflexes).react}}
    if(crew===undefined)try{
     crew=hire(body,gaits,({key,answer})=>walker.known.tell(key,answer),()=>{for(const w of crew||[])w.terminate();crew=null;if(run&&journey)travel(journey,true)})
    }catch{crew=null}
    return walker
   }
   const send=recipe=>{for(const [number,w] of (crew||[]).entries())w.postMessage({recipe,number,of:crew.length})};
-  // At first roughly, then better and better. What comes back is shown by work().
-  function travel(recipe,solving){
-   const {kit,table,known}=staff();journey=recipe;fresh=null;
-   run=kit.perform(recipe,{gaits:table,rough:!solving,show:solving?make=>{fresh=make}:null,team:crew?{...known,mine:()=>false}:known});
+  // At first by reflex, then better and better. What comes back is shown by work(). at once: the reflex is the answer.
+  function travel(recipe,solving,atOnce){
+   const {kit,table,known,react}=staff();journey=recipe;fresh=null;
+   if(atOnce){run=null;send(null);return kit.run(kit.perform(recipe,{gaits:table,rough:true,react,team:known}))}
+   run=kit.perform(recipe,{gaits:table,rough:!solving,react:solving?react:null,show:solving?make=>{fresh=make}:null,team:crew?{...known,mine:()=>false}:known});
    send(solving?recipe:null);
    return null
+  }
+  // One move from a slider. The answer of the expert comes first, then the movement settles.
+  function* solve(solving){
+   const {plan,guess,start,known}=made,first=yield* engine.solve(plan,start,{stages:[[30000,0]]});
+   news=first;yield null;
+   if(!solving)return first;
+   return yield* maker.settle(plan,guess,known?start:null,{watch:({force,twist},q,forces)=>{news={q,forces,force,twist}}})
   }
   return {
    knows:skill=>experts.knows(skill),
    // layer: the written poses alone, the answer of the expert, or the solved movement
-   ask(recipe,layer){
-    made=null;if(recipe.orders)return travel(recipe,layer==='physics');
+   ask(recipe,layer,atOnce){
+    made=null;if(recipe.orders)return travel(recipe,layer==='physics',atOnce);
     const {plan,guess}=maker.plan(recipe),known=layer!=='poses'&&!!recipe.skill&&experts.knows(recipe.skill)&&Moves.familiar(recipe);
     made={plan,guess,known,start:known?maker.recall(experts,plan):guess};news=null;
     run=solve(layer==='physics');

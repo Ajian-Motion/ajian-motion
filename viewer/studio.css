@@ -300,4 +300,18 @@ body.focus #lab{display:none}
  #nowhere{grid-template-columns:auto 1fr auto;margin:5px 2px}#nowhere span{grid-column:auto}
  #dials{display:contents}.labFoot{align-self:center;margin:0}.labFoot svg{display:none}
 }
+/* Steering by hand: a pad takes the place of the sliders, and there is nothing to wind back. */
+#think,.live .labHead{display:none}
+.live #think{display:flex;justify-content:space-between;margin:9px 2px 0;color:var(--soft)}
+#thought{color:var(--jade);font-variant-numeric:tabular-nums}
+.live :is(#previous,#next,#loop,.scrub){visibility:hidden}.live :is(#clock i,#length){display:none}
+#pad{position:relative;width:128px;height:128px;margin:3px auto 0;border:1px solid #c4d6ca;border-radius:50%;background:radial-gradient(circle,#fffef9 0 20%,#eef4ec 20.5% 62%,#d9eadd 62.5%);cursor:grab;touch-action:none}
+#pad i{position:absolute;inset:0;width:40px;height:40px;margin:auto;border:2px solid white;border-radius:50%;background:var(--jade);box-shadow:0 2px 8px #16433455;transition:translate .14s}
+#pad.held{cursor:grabbing}#pad.held i{transition:none}
 @media(max-height:750px) and (min-width:851px){#lab{top:calc(var(--gap) + 48px)}#dials{gap:3px;margin-top:8px}}
+@media(max-width:850px){
+ .live #lab{left:10px;width:auto;display:grid;grid-template-columns:1fr auto;gap:0 20px}
+ .live #lab #dials{display:block;grid-area:1/2/3/3;margin:0}.live #lab :is(#ways,.labFoot){display:none}
+ .live #lab #nowhere{grid-area:1/1;grid-template-columns:1fr auto;align-self:end}.live #lab #nowhere span{grid-column:1/-1}
+ .live #lab #think{grid-area:2/1;align-self:start}#pad{margin:0}
+}

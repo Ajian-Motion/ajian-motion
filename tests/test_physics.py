@@ -1,11 +1,14 @@
 """The physics solver, its experts, and the measure of force from nowhere."""
 
+import io
 import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stdout
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +17,7 @@ from scipy.spatial.transform import Rotation
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+import build_viewer
 from movement import physics
 from movement import rig as g
 from movement.body import body_info
@@ -194,6 +198,27 @@ class Moves(unittest.TestCase):
         for skill, settings in (("backflip", dict(height=2)), ("backflip", dict(hight=0.5)), ("cartwheel", {})):
             with self.subTest(skill), self.assertRaises(ValueError):
                 physics.move(skill, settings)
+
+
+class Page(unittest.TestCase):
+    def test_panel(self):
+        """What the sliders of the viewer do, without a browser."""
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+            page = Path(folder) / "index.html"
+            build_viewer.main(page)
+            run = [os.environ.get("AJIAN_NODE", "node"), str(ROOT / "tests/page.js"), str(page)]
+            found = {e["id"]: e["seen"] for e in json.loads(subprocess.run(run, stdout=subprocess.PIPE, check=True).stdout)}
+        catalog = [e for e in read(ROOT / "examples/index.json") if e["number"] >= 36]
+        self.assertEqual(set(found), {e["id"] for e in catalog} | {"solved shove"})
+        for name, seen in found.items():
+            with self.subTest(name):
+                self.assertFalse(any(s["solving"] for s in seen))
+                self.assertLess(seen[-1]["force"], physics.TRUE)
+                if len(seen) > 1:
+                    written, expert, solved = seen
+                    self.assertLess(expert["force"], written["force"])
+                    self.assertLess(solved["force"], expert["force"])
+                    self.assertGreater(solved["shown"], 2)          # better and better while it plays
 
 
 if __name__ == "__main__":

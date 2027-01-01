@@ -156,7 +156,14 @@
     "Run and stop": "跑步急停",
     "Errand": "跑一趟",
     "The body tries several ways to step and takes the one that costs it least. Drag from the body to shove it.": "身体会试几种迈步方式，选最省力的一种。按住身体拖动即可推它。",
-    "Shoved by hand": "用手推"
+    "Shoved by hand": "用手推",
+    "Live": "实时",
+    "In real time": "实时运行",
+    "Play it yourself": "自己来操控",
+    "Solved while you play": "边操控边求解",
+    "Reaction time": "反应时间",
+    "{n} ms": "{n} 毫秒",
+    "Steer with the arrow keys or WASD and hold Shift to run, or push the pad. Drag from the body to shove it at any moment.": "用方向键或 WASD 操控，按住 Shift 跑步，也可以推动圆盘。随时按住身体拖动即可推它。"
   },
   "ja": {
     "Straight": "直進",
@@ -315,7 +322,14 @@
     "Run and stop": "走って止まる",
     "Errand": "おつかい",
     "The body tries several ways to step and takes the one that costs it least. Drag from the body to shove it.": "体がいくつかの踏み出し方を試し、いちばん楽なものを選びます。体をつかんで引くと押せます。",
-    "Shoved by hand": "手で押す"
+    "Shoved by hand": "手で押す",
+    "Live": "ライブ",
+    "In real time": "リアルタイム",
+    "Play it yourself": "自分で動かす",
+    "Solved while you play": "操作しながら解く",
+    "Reaction time": "反応時間",
+    "{n} ms": "{n} ミリ秒",
+    "Steer with the arrow keys or WASD and hold Shift to run, or push the pad. Drag from the body to shove it at any moment.": "矢印キーか WASD で動かし、Shift で走ります。丸いパッドでも動かせます。体をつかんで引けば、いつでも押せます。"
   },
   "en": {
     "Motion prompt": "Use my local Ajian Motion 6.4 or later. Read AGENTS.md and the project Skill. From the folder containing motion.py, regenerate this motion with these settings. Run the command twice, appending --out with a fresh path under local/ for JSON and then BVH. Keep my existing files. Check the JSON with --check and explain how to open it in the viewer. Leave character consent to me.\n{cmd}",
