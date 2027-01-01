@@ -137,7 +137,8 @@ const StageArt=(()=>{
   run:[.085,76],walk:[.18,70],sprint:[.54,80],'06-wave':[.45,89],'04-shoes':[.54,-51],
   'tray-stop':[.64,49],'run-hello':[.49,-30],'raise-cup':[.51,64],
   'offer-left':[.62,-53],'set-case':[.63,62],forward:[.44,66],back:[.53,-60],
-  left:[.5,13],right:[.51,-12],open:[.61,44],align:[.45,48],sit:[.88,65],'chop-wrist':[.49,55]
+  left:[.5,13],right:[.51,-12],jump:[.47,72],backflip:[.41,80],'front-flip':[.44,78],'side-flip':[.46,16],
+  'spin-jump':[.46,24],'full-twist':[.43,70],'star-jump':[.52,8],leap:[.44,74],open:[.61,44],align:[.45,48],sit:[.88,65],'chop-wrist':[.49,55]
  };
  function stamp(canvas,entry,rig,evaluate,image=null){
   const c=canvas.getContext('2d'),w=canvas.width=180,h=canvas.height=144;
@@ -147,7 +148,8 @@ const StageArt=(()=>{
   const project=([x,y,z])=>[-(x-row[0])*Math.cos(a)+(z-row[2])*Math.sin(a),-y];
   const pts=state.P.filter(Boolean).map(project);
   const left=Math.min(...pts.map(p=>p[0])),right=Math.max(...pts.map(p=>p[0]));
-  const size=Math.min(73,142/Math.max(.1,right-left));
+  const top=entry.solver==='physics'?Math.max(...state.P.filter(Boolean).map(p=>p[1]))+.1:0;    // a jump shows its height
+  const size=Math.min(73,142/Math.max(.1,right-left),top?122/top:73);
   const point=p=>{const [x,y]=project(p);return [w/2+(x-(left+right)/2)*size,132+y*size]};
   const bg=c.createLinearGradient(0,0,0,h);
   const warm=!!track.props&&Object.keys(track.props).length;
@@ -180,8 +182,9 @@ const StageArt=(()=>{
     const V=[Math.sin(a)*Math.cos(b),Math.sin(b),Math.cos(a)*Math.cos(b)];
     const rightV=[-Math.cos(a),0,Math.sin(a)],upV=Geometry.cross(rightV,V);
     const X=P.filter(Boolean).map(v=>Geometry.dot(sub(v,P[1]),rightV));
-    const center=add([row[0],.84,row[2]],rightV,(Math.min(...X)+Math.max(...X))*.5);
-    const scale=[2*76/w,2*76/h];
+    const size=entry.solver==='physics'?Math.min(76,122/(Math.max(...P.filter(Boolean).map(p=>p[1]))+.1)):76;
+    const center=add([row[0],.84*76/size,row[2]],rightV,(Math.min(...X)+Math.max(...X))*.5);
+    const scale=[2*size/w,2*size/h];
     const view={V,rightV,upV,center,scale};
     gl.viewport(i%cols*w,sheet.height-h*(1+Math.floor(i/cols)),w,h);
     gl.enable(gl.SCISSOR_TEST);gl.scissor(i%cols*w,sheet.height-h*(1+Math.floor(i/cols)),w,h);

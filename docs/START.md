@@ -15,7 +15,7 @@ The built-in viewer also offers **Skeleton only** without accepting the characte
 
 ## Generate locally
 
-Open the folder containing `motion.py`. In the full kit this is `ajian-motion/`. Use Python 3.10 or 3.11. Installing dependencies may require internet access. Pose reconstruction also requires Node.js (tested with version 24). If Node is outside PATH, set `AJIAN_NODE` to its absolute executable path. No npm install is needed.
+Open the folder containing `motion.py`. In the full kit this is `ajian-motion/`. Use Python 3.10 or 3.11. Installing dependencies may require internet access. Pose reconstruction and physics moves also require Node.js (tested with version 24). If Node is outside PATH, set `AJIAN_NODE` to its absolute executable path. No npm install is needed.
 
 Choose the commands for your system. They create an isolated environment. Keep using that terminal for the commands below.
 

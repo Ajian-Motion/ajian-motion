@@ -50,7 +50,7 @@ def kinetic(a):
     h = harmonics(a.phi, (coeff.shape[1] - 1) // 2)
     original = np.einsum("nh,nhc->nc", h, coeff)
     delta = getattr(a, "prediction_shift", np.zeros_like(original))
-    amp = getattr(p, "amount", 1.0)
+    amp = getattr(p, "amount", 1.0) * getattr(a, "steady", 1.0)
     gain = {
         "pitch": 0.91,
         "hip_yaw": 0.86,

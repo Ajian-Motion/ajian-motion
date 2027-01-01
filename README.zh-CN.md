@@ -26,6 +26,12 @@ https://github.com/Ajian-Motion/ajian-motion/releases/latest
 
 **[单独下载 9 段动作 · JSON 和 BVH](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Day1-Motions.zip)**　·　[查看移动参数](docs/MOTIONS.zh-CN.md)
 
+**新增 · 实时操控。** 打开 **自己来操控**，用 WASD 让它走动，随时推它一下。每次反应只需约百分之一秒的计算。只用一个脚本，就能把它放进你自己的游戏，来一整群人也可以。[实时操控](docs/LIVE.zh-CN.md)
+
+**新增 · 按物理规律求解的动作。** 打开 36–41 号，拖动滑块试试。跳跃、空翻、转体和大跳都由求解器算出，只靠重力、地面和肌肉就能完成，没有使用任何录制数据。[物理动作](docs/PHYSICS.zh-CN.md)
+
+**新增 · 推它一下。** 打开 47 号，按住身体拖动，然后松开。它会比较几种迈步方式，用最省力的一种让自己站稳。[迈步](docs/STEPS.zh-CN.md)
+
 首次打开默认显示英文。右上角可切换简体中文或日文，浏览器会记住选择。选择「仅看骨骼」可直接预览动作。
 
 [快速开始](docs/START.zh-CN.md)　·　[Codex 提示词](docs/CODEX.zh-CN.md)　·　[动作目录](docs/MOTIONS.zh-CN.md)　·　[参与开发](CONTRIBUTING.zh-CN.md)
@@ -46,6 +52,9 @@ https://github.com/user-attachments/assets/8c3f7da9-b5dd-4124-b28f-92c16dbbc24f
 | **12 · 回头招手** | 把镜头转到斜前方，观察头、肩和手怎样连起来。 |
 | **17 · 拿起低处的杯子** | 调到 0.5 倍速，看杯子上提时双膝怎样回伸。 |
 | **35 · 手腕快速切菜** | 切到「手部近景」看连续七刀，再按「全景」看全身。 |
+| **自己来操控** | 跑起来，急转弯，趁它还在转的时候推它一下。 |
+| **37 · 后空翻** | 拖动高度、转体或重力，看动作逐渐稳定，「凭空而来的力」随之减小。 |
+| **47 · 走、转、停** | 按住身体拖动即可推它，看它把脚落在哪里。 |
 
 ## 交给自己的 Codex
 
@@ -55,12 +64,13 @@ https://github.com/user-attachments/assets/8c3f7da9-b5dd-4124-b28f-92c16dbbc24f
 
 ## 自己运行程序
 
-使用 Python 3.10 或 3.11、NumPy 和 SciPy。关键姿势重建还需要 Node.js，已在 Node 24 下测试。按[环境说明](docs/START.zh-CN.md)完成准备，在包含 `motion.py` 的目录运行以下命令。
+使用 Python 3.10 或 3.11、NumPy 和 SciPy。关键姿势重建和物理动作还需要 Node.js，已在 Node 24 下测试。按[环境说明](docs/START.zh-CN.md)完成准备，在包含 `motion.py` 的目录运行以下命令。
 
 ```sh
 python motion.py --list
 python motion.py --example run --seconds 4 --speed 3.42 --turn 60 --out local/run.json
 python motion.py --example 06-wave --out local/wave.bvh
+python motion.py --example backflip --set height=0.6 --out local/backflip.json
 python motion.py --check local/run.json
 ```
 
@@ -71,6 +81,9 @@ python motion.py --check local/run.json
 ## 6.4 能做什么
 
 - **生成动作**　走路、奔跑和冲刺都能转弯，一条路线里可以连续变速。也可以在时间线上组合转头、移重心、挥手等事件。
+- **求解动作**　跳跃、空翻、大跳，以及你自己编写的动作，都按运动定律求解。详见[物理动作](docs/PHYSICS.zh-CN.md)。
+- **实时操控**　在播放器或你自己的游戏里实时操控身体。详见[实时操控](docs/LIVE.zh-CN.md)。
+- **自己迈步**　下指令让它走、跑、转弯、停下，或者推它一下。每一步落在哪里由身体自己选。详见[迈步](docs/STEPS.zh-CN.md)。
 - **重建动作**　对双脚固定的自定义动作，可选 7、13 或 21 个关键姿势，默认 21。[6.3 的关键姿势重建模型](model/MODEL.zh-CN.md)使用合成轨迹训练。
 - **复用轨迹**　另有 15 个保存好的完整动作。播放器按原轨迹播放，调整关键姿势数量只影响自定义重建。
 - **导出骨骼**　输出 51 个关节。JSON 可保留道具轨迹，BVH 仅含身体动作。兼容 VRM 的迁移功能仍在实验中。

@@ -24,6 +24,24 @@ Use the number in the viewer and the ID with `--example`. The original numbering
 | 31 | Turn and align | `align` | Saved track | 7.00 |
 | 32 | Sit down | `sit` | Saved track | 2.90 |
 | 35 | Quick wrist chops | `chop-wrist` | Saved track | 5.87 |
+| 36 | Jump | `jump` | Physics solver | 3.13 |
+| 37 | Backflip | `backflip` | Physics solver | 3.25 |
+| 38 | Front flip | `front-flip` | Physics solver | 3.25 |
+| 39 | Side flip | `side-flip` | Physics solver | 3.27 |
+| 40 | Spin jump | `spin-jump` | Physics solver | 3.13 |
+| 41 | Backflip with a full twist | `full-twist` | Physics solver | 3.30 |
+| 42 | Star jump | `star-jump` | Physics solver | 3.10 |
+| 43 | Leap | `leap` | Physics solver | 3.10 |
+| 44 | Shoved from behind | `shove` | Physics solver | 3.75 |
+| 45 | Shoved from the side | `shove-side` | Physics solver | 2.85 |
+| 46 | Shoved while running | `shove-run` | Physics solver | 2.83 |
+| 47 | Walk, turn and stop | `walk-turn` | Physics solver | 6.27 |
+| 48 | Run and stop | `run-stop` | Physics solver | 5.20 |
+| 49 | Errand | `errand` | Physics solver | 9.15 |
+
+Moves 36–41 take `--set` and `--seed`, 42 and 43 take `--seed` alone. `--move` solves a recipe of your own. See [Physics moves](PHYSICS.md).
+
+44–49 find their own steps. Press on the body in the viewer, drag and let go to shove it. 44–48 take `--set` and `--seed`, 49 takes `--seed` alone. `--move` also solves a list of orders. See [Steps](STEPS.md).
 
 ## Turning and changing pace
 

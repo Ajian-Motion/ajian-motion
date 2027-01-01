@@ -147,6 +147,10 @@ def pace(a):
         cmd.x = x
         cmd.gate = ease(x, -1.05, -0.38) * (1 - ease(x, 0.36, 1.12))
         cmd.P = dict(zip(tables()["keys"], sample(cmd.z, cmd.curve, x).T))
+    # The stride network practised steady paces. In a start, or a change up to a run of 3.4 m/s or more, it pulls at
+    # the body and at planted feet. It rests there and leaves the movement to the measured curves.
+    rests = [cmd.gate for cmd in a.ramps if cmd.way > 0 and (cmd.lo < 0.1 or cmd.hi >= 3.4)]
+    a.steady = np.prod([1 - gate for gate in rests], axis=0)
     a.v = v = np.maximum(0.0, smooth(v, 0.027 * hz))
     a.s = integrate(v, t)
     a.route_length = float(a.s[a.window][-1] - a.s[a.pad])
