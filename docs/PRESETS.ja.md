@@ -4,14 +4,14 @@
 
 階段ダッシュ、折り返し、跳び越しを試してください。用意されたモーションをそのまま使うことも、設定を変更して新しい動きを作ることもできます。
 
-ソース版は index.html、フルキットは Start.html を開きます。厳選した 48 本を確認できます。**200 プリセット** で Motions/JSON を選ぶと、ページを閉じるまで全件をプレビューできます。**Motions/index.html** から直接ファイルを探せます。
+ソース版では `python dev.py` を実行し、表示された URL を開きます。オフライン版は `python build_viewer.py` を実行し、`dist/index.html` を開きます。フルキットは Start.html を開きます。厳選した 48 本を確認できます。**200 プリセット** で Motions/JSON を選ぶと、ページを閉じるまで全件をプレビューできます。**Motions/index.html** から直接ファイルを探せます。
 
 異なる身体軌道が 200 本あり、それぞれ JSON と BVH で収録されています。新規の 30 本はこの中に含まれます。36 番は階段、37 番は折り返し、38 番は跳び越し、65 番はパルクールです。JSON は小道具の軌道に対応し、BVH は身体のみで単位は cm です。
 
 ## Codex への指示
 
 ```text
-https://github.com/Ajian-Motion/ajian-motion の main ブランチ、またはローカルの Ajian Motion 6.5 を使ってください。AGENTS.md と同梱の Skill を読み、独立環境に requirements.txt の依存関係を入れてください。motion.py のある場所で python motion.py --show stairFlow/ArmDownFree を実行し、--preset と新しいシードで階段を素早く下りる動作を生成してください。別名の JSON と BVH を保存し、JSON を検査して index.html または Start.html で開く方法を教えてください。キャラクター規約は自分で確認します。
+https://github.com/Ajian-Motion/ajian-motion の main ブランチ、またはローカルの Ajian Motion 6.5 を使ってください。AGENTS.md と同梱の Skill を読み、独立環境に requirements.txt の依存関係を入れてください。motion.py のある場所で python motion.py --show stairFlow/ArmDownFree を実行し、--preset と新しいシードで階段を素早く下りる動作を生成してください。別名の JSON と BVH を保存し、JSON を検査して ローカルビューア（python dev.py）または Start.html で開く方法を教えてください。キャラクター規約は自分で確認します。
 ```
 
 motion.py のある場所で Python 3.10 または 3.11 と requirements.txt を使います。準備後はオフラインで生成できます。従来のキーポーズ補間には Node も必要です。JSON はビューアーで開いてください。

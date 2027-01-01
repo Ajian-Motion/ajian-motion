@@ -17,7 +17,6 @@ const preferred=new URLSearchParams(location.search).get('lang')||storage.get('l
 let lang=['ja','zh'].includes(preferred.slice(0,2))?preferred.slice(0,2):'en';
 const tr=key=>LIBRARY.locales[lang]?.[key]??key;
 let accepted=storage.get('consent')===LIBRARY.agreementId,showRig=true;
-let portraits=null;
 const skeleton=StageArt.space(rig),dialog=$('license');
 const fmt=n=>String(n).padStart(2,'0');
 const buttons=new Map();
@@ -116,6 +115,36 @@ let followPath=null;
 // numbers and let the JSON download and prompt follow the selected motion.
 const variantButtons=all('#strideBar [data-travel]');
 let travel='straight';
+let selection=0;
+async function loadTrack(entry,mode='straight'){
+ const straight=mode==='straight';
+ const tracks=straight?entry:entry.turnTracks;
+ const key=straight?'track':mode;
+ if(!tracks[key]){
+  const path=straight?entry.path:entry.turns[mode];
+  const response=await fetch(path);
+  if(!response.ok)throw Error(path+' (HTTP '+response.status+')');
+  const track=await response.json();
+  validateTrack(track);
+  if(track.kitchen&&(!Array.isArray(track.kitchen.channels)||track.kitchen.channels.length!==14*track.poses.length||!track.kitchen.channels.every(Number.isFinite)))throw Error(tr('Use a complete wrist chopping JSON file.'));
+  if(straight){
+   menuArt([{...entry,track}]);
+   if(entry.turns)entry.turnTracks??={}
+  }
+  tracks[key]=track
+ }
+ return tracks[key]
+}
+async function selectMotion(entry,mode='straight'){
+ const request=++selection;
+ try{
+  if(!entry.cards)await loadTrack(entry,mode);
+  // A failed import can supersede the startup request before any clip is active.
+  if(request===selection||(request===1&&!now))assign(entry,false,mode)
+ }catch(err){
+  if(request===selection)notify(err.message,0)
+ }
+}
 function applyVariant(entry,mode){
  const active=entry.solver==='gait' && entry.turnTracks;
  const param=entry.solver==='skill';
@@ -131,7 +160,7 @@ function applyVariant(entry,mode){
 for(const b of variantButtons)b.onclick=()=>{
  if(!now?.turnTracks)return;
  const entry=entries.find(x=>x.id===now.id);
- assign(entry,false,b.dataset.travel)
+ selectMotion(entry,b.dataset.travel)
 };
 function promptFor(entry){
  // Only bundled numerical recipes can contribute command arguments.
@@ -157,6 +186,7 @@ async function copyWords(words){
 };
 $('closePrompt').onclick=()=>$('promptFallback').close();
 function assign(entry,keep=false,mode='straight'){
+ const first=!now;
  entry=applyVariant(entry,mode);
  data=reconstruct(entry);now=entry;closeUp=false;cutCount=0;
  followPath=pathCamera(data);
@@ -168,12 +198,18 @@ function assign(entry,keep=false,mode='straight'){
  for(const [id,b] of buttons)button(b,id===entry.id);
  const selected=buttons.get(entry.id);
  if(selected&&!keep)selected.scrollIntoView({block:'nearest',inline:'nearest'});
- updateView();then=0
+ updateView();then=0;
+ if(first){
+  $('workspace').inert=false;$('save').disabled=false;
+  if(accepted&&AC02_FILE)selectCharacter();
+  else if(!accepted&&storage.get('skeletonOnly')!==LIBRARY.agreementId)openLicense()
+ }
 }
-function menuArt(){
- for(const e of entries){
+function menuArt(items=entries){
+ const portraits=showRig?null:actor.portraits(items);
+ for(const e of items){
   if(!e.track)continue;
-  StageArt.stamp(buttons.get(e.id).querySelector('canvas'),e,rig,skeleton,!showRig&&portraits?.get(e.id))
+  StageArt.stamp(buttons.get(e.id).querySelector('canvas'),e,rig,skeleton,portraits?.get(e.id))
  }
 }
 function updateView(){
@@ -207,6 +243,7 @@ function viewCharacter(cfg,assets){
  cfg.clips={take:{frames:2,sec:1,props:{}}};
  assets.pose_take=new Float32Array(442);
  const engine=motionLab(cfg,assets),render=renderLab(gl,cfg,assets,engine);
+ const portraits=new Map();
  return {
   set(track){
    // Express the neutral local rotations in the selected character's bind frames.
@@ -221,6 +258,17 @@ function viewCharacter(cfg,assets){
     a.set(track.kitchen?track.kitchen.channels.slice(n*14,n*14+14):[0,0,0,0,0,.025,.15,-1,-1,0,0,0,0,1],o+207)
    });
    Object.assign(engine.streams.take,{frames:track.poses.length,sec:track.duration,arr:a})
+  },
+  portraits(items){
+   const missing=items.filter(e=>e.track&&!portraits.has(e.id));
+   if(!missing.length)return portraits;
+   // Portraits borrow the playback stream and canvas, even when playback is paused.
+   const take={...engine.streams.take};
+   try{
+    for(const [id,tile] of StageArt.portraits(gl,missing,this,geometry,skeleton))portraits.set(id,tile)
+   }catch(error){console.warn('Using joint thumbnails',error)}
+   finally{Object.assign(engine.streams.take,take);draw()}
+   return portraits
   },
   native(){return engine.streams.take.arr},
   paint(view,time){const scene=engine.pose('take',time);render(scene,view);return scene}
@@ -371,8 +419,6 @@ async function loadCharacter(f){
   for(const [k,parts]of Object.entries(cfg.banks))Object.assign(assets,await unbundle(banks[k],parts));
   if(!accepted)return;
   const viewer=viewCharacter(cfg,assets);
-  try{portraits=StageArt.portraits(gl,entries.filter(e=>e.track),viewer,geometry,skeleton)}
-  catch(error){console.warn('Using joint thumbnails',error)}
   viewer.set(data);actor=viewer;
   showRig=false;$('toast').hidden=true;then=0;fraction=0;menuArt();updateView()
  }catch(err){notify(err.message)}
@@ -382,11 +428,9 @@ $('import').onclick=()=>$('motionFile').click();
 $('motionFile').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(f)await readClip(f)
 };
-async function readClip(f,key){
- try{
-  if(f.size>32*1024*1024)throw Error(tr('Choose a JSON clip below 32 MB'));
-  const v=JSON.parse(await f.text()),ok=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(x=>Number.isFinite(x)&&Math.abs(x)<1000);
-  if(!Number.isFinite(v.duration)||v.duration<=0||v.duration>120||!Array.isArray(v.poses)||v.poses.length<2||v.poses.length>7500||!v.poses.every(r=>ok(r,207))||'grid' in v)throw Error(tr('Choose an exported motion JSON with 207 values per pose.'));
+function validateTrack(v){
+  const ok=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(x=>Number.isFinite(x)&&Math.abs(x)<1000);
+  if(!Number.isFinite(v?.duration)||v.duration<=0||v.duration>120||!Array.isArray(v.poses)||v.poses.length<2||v.poses.length>7500||!v.poses.every(r=>ok(r,207))||'grid' in v)throw Error(tr('Choose an exported motion JSON with 207 values per pose.'));
   for(const row of v.poses)for(let j=3;j<207;j+=4)if(Math.abs(Math.hypot(...row.slice(j,j+4))-1)>.01)throw Error(tr('Invalid joint rotation.'));
   let budget=0;
   for(const p of Object.values(v.props||{})){
@@ -408,15 +452,23 @@ async function readClip(f,key){
    }
    if(!Array.isArray(p.xyz_xyzw)||p.xyz_xyzw.length<2||!p.xyz_xyzw.every(x=>ok(x,7))||!Number.isFinite(p.parameter))throw Error(tr('Invalid prop trajectory.'))
   }
+}
+async function readClip(f,key){
+ const request=++selection;
+ try{
+  if(f.size>32*1024*1024)throw Error(tr('Choose a JSON clip below 32 MB'));
+  const v=JSON.parse(await f.text());
+  validateTrack(v);
   let kitchen;
   if(v.kitchen?.version===1){
-   const orig=entries.find(e=>e.id==='chop-wrist').track;
+   const orig=await loadTrack(entries.find(e=>e.id==='chop-wrist'));
    if(v.poses.length!==orig.poses.length||Math.abs(v.duration-orig.duration)>.00001||v.props?.knife?.xyz_xyzw?.length!==v.poses.length)throw Error(tr('Use a complete wrist chopping JSON file.'));
    kitchen=orig.kitchen
   }
+  if(request!==selection)return;
   const approved=key&&key===v.preset&&lib.find(o=>o.key===key);
   assign({id:'upload',angle:v.controller==='skills-6.5'?62:v.stride?.version===1?59:30,track:{preset:v.preset,settings:v.settings,events:v.events,duration:v.duration,poses:v.poses,props:v.props,kitchen,stride:v.stride?.version===1?v.stride:undefined,controller:v.controller==='skills-6.5'||v.stride?.version===1?v.controller:undefined},title:approved?(lang==='zh'?approved.name||approved.title:approved[lang]):f.name.slice(0,54),preset:approved?key:undefined,solver:approved?'skill':'local'})
- }catch(err){notify(err.message)}
+ }catch(err){if(request===selection)notify(err.message)}
 };
 $('save').onclick=()=>{
  // Only neutral motion leaves the viewer. Bind matrices and character data stay local.
@@ -457,7 +509,7 @@ matchMedia('(max-width:850px)').addEventListener('change',e=>{
  if(e.matches){$('filter').value='';filterMenu()}
 });
 document.addEventListener('keydown',e=>{
- if($('allPresets').open||$('promptFallback').open||dialog.open||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(!data||$('allPresets').open||$('promptFallback').open||dialog.open||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==='Escape'&&document.body.classList.contains('focus'))toggleFocus();
  if(e.target.matches('input[type=search],select'))return;
  if(e.key==='/'&&$('filter').clientWidth){e.preventDefault();$('filter').focus();return}
@@ -472,7 +524,7 @@ for(const [mode,text] of [['skill','New in 6.5'],['gait','Locomotion'],['poses',
   const b=document.createElement('button');
   b.innerHTML='<canvas aria-hidden="true"></canvas><span class="menuCopy"><span class="motionName"></span><span class="motionMeta"></span></span><span aria-hidden="true" class="playing"><i></i><i></i><i></i></span>';
   b.querySelector('.motionMeta').textContent=fmt(e.number)+'  ·  '+fixed(e.seconds)+' s';
-  b.dataset.motion=e.id;b.onclick=()=>assign(e);buttons.set(e.id,b);$('menu').append(b);
+  b.dataset.motion=e.id;b.onclick=()=>selectMotion(e);buttons.set(e.id,b);$('menu').append(b);
  }
 }
 // The folder picker only grants read access to files selected by the visitor.
@@ -504,7 +556,7 @@ function loadRows(){
    if(directories.has(key)){
     drawer.close();await readClip(directories.get(key),key)
    }else if(builtIn.has(key)){
-    drawer.close();assign(builtIn.get(key))
+    drawer.close();selectMotion(builtIn.get(key))
    }else $('motionFolder').click()
   };
   prompt.textContent=tr('Copy prompt');
@@ -536,10 +588,7 @@ new ResizeObserver(()=>{
  if(dialog.open&&fitCanvas($('banner'),Math.min(devicePixelRatio||1,2)))StageArt.landscape($('banner'),true)
 }).observe($('banner'));
 resize();
-try{
- assign(entries.find(x=>x.id===location.hash.slice(1))||entries.find(x=>x.id==='stairs-flow'));
- if(accepted&&AC02_FILE)selectCharacter();
- else if(!accepted&&storage.get('skeletonOnly')!==LIBRARY.agreementId)openLicense();
- requestAnimationFrame(frame)
-}catch(err){notify(err.message,0);console.error(err)}
+$('workspace').inert=true;$('save').disabled=true;
+selectMotion(entries.find(x=>x.id===location.hash.slice(1))||entries.find(x=>x.id==='stairs-flow'));
+requestAnimationFrame(frame)
 })();
