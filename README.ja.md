@@ -2,6 +2,8 @@
 
 # Ajian Motion
 
+**[200 種類のモーションを 3D でプレビューし、BVH または JSON を個別にダウンロード](https://ajian-motion.github.io/ajian-motion/gallery/)**
+
 制作 [@ycwdjb599-hub](https://github.com/ycwdjb599-hub)（TY）❤️
 
 **まずはここから** · 下のプロンプトをコピーして、Codex やお使いの AI コーディングエージェントに貼り付けてください。

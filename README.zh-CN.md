@@ -2,6 +2,8 @@
 
 # Ajian Motion
 
+**[在线预览 200 个动作，单独下载 BVH 或 JSON](https://ajian-motion.github.io/ajian-motion/gallery/)**
+
 作者 [@ycwdjb599-hub](https://github.com/ycwdjb599-hub)（TY）❤️
 
 **从这里开始** · 复制下面的提示词，发给 Codex 或你常用的 AI 编程智能体。

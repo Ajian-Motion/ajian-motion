@@ -2,6 +2,8 @@
 
 # Ajian Motion
 
+**[Preview 200 motions in 3D and download individual BVH or JSON files](https://ajian-motion.github.io/ajian-motion/gallery/)**
+
 Created by [@ycwdjb599-hub](https://github.com/ycwdjb599-hub) (TY) ❤️
 
 **Start here** · Copy this prompt into Codex or your preferred AI coding agent.

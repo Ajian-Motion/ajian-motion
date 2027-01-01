@@ -1,0 +1,56 @@
+name: Publish motion library
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ajian-gallery-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'Ajian-Motion/ajian-motion' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the official character from the existing Full Kit
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --retry 3 --proto '=https' \
+            https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Full-Kit.zip -o kit.zip
+          echo 'ae3db3371e0e0b472745a30968fd85d96741eac25f4fca393f03c6f394700237  kit.zip' | sha256sum --check
+          unzip -p kit.zip 'Ajian-Motion-6.4.0/Ajian-Character/Ajian-AC02.ajian' > preview.ajian
+          echo '90b883a7c19a83b387c91a3711c36380bf691adeb1c0f318113a9c7605bd19b9  preview.ajian' | sha256sum --check
+      - name: Build only the gallery and verified motion files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 gallery/catalogue.py --site "$RUNNER_TEMP/site.zip" --character "$RUNNER_TEMP/preview.ajian"
+          unzip -q "$RUNNER_TEMP/site.zip" -d "$RUNNER_TEMP/site"
+          test -s "$RUNNER_TEMP/site/gallery/preview.ajian"
+          test -s "$RUNNER_TEMP/site/gallery/poses.webp"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
