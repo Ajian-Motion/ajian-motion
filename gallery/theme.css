@@ -76,6 +76,7 @@ small { font-size: 12px }
 .status { width:max-content; max-width:90%; pointer-events:none; bottom:14%; top:auto; transform:translateX(-50%); background:#fffffff0; padding:7px 13px; font-size:13px; border-radius:10px }
 .status:has(#status:empty) { display:none }
 #retry {pointer-events:auto}
+.status.background {bottom:var(--inset);left:auto;right:var(--inset);transform:none;max-width:65%;font-size:12px;padding:7px 10px;color:var(--accent)}
 #pending {position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);width:auto;height:min(62%,320px);aspect-ratio:1;pointer-events:none}
 #pending[hidden] {display:none}
 #termsDialog {color:#193c36}

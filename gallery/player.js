@@ -160,12 +160,19 @@
       this.mode='ajian';this.actor=null;
       const gl=canvas.getContext('webgl2');
       this.ready=window.AjianPreview.create(gl).then(actor=>{
+        if(actor && this.clip)actor.set(this.clip);
         this.actor=actor;
         if(!actor)this.mode='skeleton';
       }).catch(e=>{
         this.mode='skeleton';this.previewError=e;
         console.warn('Character preview unavailable',e.message);
+      }).then(()=>{
+        this.modelDone=true;
+        if(this.clip)this.render(this.time);
+        canvas.dispatchEvent(new Event('characterready'));
       });
+      // On a slow connection make the timeline usable while the model downloads.
+      this.startup=Promise.race([this.ready,new Promise(resolve=>setTimeout(resolve,1400))]);
       let drag=null;
       canvas.style.touchAction='pan-y';
       canvas.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,this.angle,this.elev];canvas.setPointerCapture(e.pointerId)});
@@ -212,7 +219,7 @@
       });
       this.preferred=item.id.startsWith('climb/')?1.94:1.09;
       if(this.auto)this.angle=this.preferred;
-      await this.ready;
+      await this.startup;
       if(ctl.signal.aborted)throw new DOMException('Changed clip','AbortError');
       this.actor?.set(clip);
       this.clip=clip;this.render(0);
@@ -236,7 +243,7 @@
       const show=this.mode==='ajian'&&this.actor;
       this.draw(skeleton(p,q,focus,!show),[x,y,z],sx,sy,focus,this.scene?this.clip.props:null,u);
       if(show) this.actor.draw({rightV:x,upV:y,V:z,center:focus,scale:[sx,sy]},seconds);
-      canvas.dataset.model=this.mode;
+      canvas.dataset.model=show?'ajian':'skeleton';
     }
   }
   window.AjianPlayer=AjianPlayer;

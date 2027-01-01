@@ -4,7 +4,8 @@
   'use strict';
   const {inv, qm, dot, unit} = Geometry;
   const rig = AjianLibrary.rig;
-  const source = document.querySelector('meta[name="ajian-preview"]')?.content;
+  const meta = document.querySelector('meta[name="ajian-preview"]');
+  const source = meta?.content;
   const local = location.protocol === 'file:';
   const manifest = {size:47440117, sha256:'90b883a7c19a83b387c91a3711c36380bf691adeb1c0f318113a9c7605bd19b9'};
   function localFile() {
@@ -30,38 +31,59 @@
       document.head.append(s);
     });
   }
+  async function verify(raw,size,expected){
+    if(!crypto.subtle || raw.length!==size)throw Error('AC02 needs a complete file and a secure context');
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');
+    if(hash!==expected)throw Error('Invalid AC02 content');
+  }
+  async function fetchPreview(){
+    const count=Number(meta.dataset.count),size=Number(meta.dataset.length);
+    if(!Number.isInteger(count)||count<1||count>12||!Number.isInteger(size)||size<1||size>manifest.size)throw Error('Invalid character manifest');
+    const totals=Array(count).fill(0);
+    let shown=-1;
+    const parts=await Promise.all(totals.map(async(_,i)=>{
+      const url=new URL(source+'-'+i+'.bin',location.href);
+      if(url.origin!==location.origin)throw Error('Invalid preview origin');
+      for(let attempt=0;attempt<2;attempt++){
+        const ctrl=new AbortController();
+        let timer;
+        const restart=()=>{clearTimeout(timer);timer=setTimeout(()=>ctrl.abort(),30000)};
+        try{
+          restart();
+          const r=await fetch(url,{cache:attempt?'reload':'force-cache',signal:ctrl.signal});
+          if(!r.ok)throw Error('Missing character data '+r.status);
+          const reader=r.body.getReader(),data=[];
+          totals[i]=0;
+          while(true){
+            const {value,done}=await reader.read();
+            if(done)break;
+            restart();data.push(value);totals[i]+=value.length;
+            const percent=Math.min(92,Math.floor(totals.reduce((a,b)=>a+b,0)*92/size));
+            if(shown<percent){
+              shown=percent;
+              window.dispatchEvent(new CustomEvent('ajian-progress',{detail:percent}));
+            }
+          }
+          return new Blob(data);
+        }catch(e){if(attempt)throw e}
+        finally{clearTimeout(timer)}
+      }
+    }));
+    const blob=new Blob(parts);
+    await verify(new Uint8Array(await blob.arrayBuffer()),size,meta.dataset.sha256);
+    return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  }
   async function unpack() {
     if(!local&&!source) return null;
-    let raw;
-    if(local) raw=await localFile();
+    let data;
+    if(!local && meta.dataset.count) data=await fetchPreview();
     else {
-      const url=new URL(source,location.href);
-      if(url.origin!==location.origin) throw Error('Invalid character origin');
-      const response=await fetch(url,{credentials:'same-origin',cache:'force-cache'});
-      if(!response.ok) throw Error('Preview unavailable');
-      if(!response.body)raw=new Uint8Array(await response.arrayBuffer());
-      else{
-        const reader=response.body.getReader();
-        raw=new Uint8Array(manifest.size);
-        let n=0,shown=-1;
-        for(;;){
-          const {value,done}=await reader.read();
-          if(done)break;
-          raw.set(value,n);n+=value.length;
-          const percent=Math.floor(n*92/manifest.size);
-          if(shown!==percent){
-            window.dispatchEvent(new CustomEvent('ajian-progress',{detail:percent}));
-            shown=percent;
-          }
-        }
-        if(n!==manifest.size)throw Error('Incomplete preview asset');
-      }
+      const raw=local?await localFile():new Uint8Array(await (await fetch(source,{mode:'same-origin'})).arrayBuffer());
+      if(!raw)return null;
+      await verify(raw,manifest.size,manifest.sha256);
+      data=JSON.parse(new TextDecoder().decode(raw));
     }
-    if(!raw)return null;
-    if(!crypto.subtle || raw.length!==manifest.size)throw Error('AC02 requires HTTPS, localhost or a local file');
-    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),x=>x.toString(16).padStart(2,'0')).join('');
-    if(hash!==manifest.sha256)throw Error('Invalid AC02 file');
-    const {cfg,banks}=JSON.parse(new TextDecoder().decode(raw));raw=null;
+    const {cfg,banks}=data;
     if (!rig.ids.every((j,i)=>cfg.rig.ids[i]===j&&cfg.rig.b[j][1]===rig.parent[j]))throw Error('AC02 rig mismatch');
     const assets={};
     for(const [name,chunks] of Object.entries(cfg.banks)){

@@ -62,6 +62,26 @@ def local_preview(raw):
     folder.mkdir(exist_ok=True)
     (folder/'ajian-preview.js').write_bytes(b'window.ajianPreviewFile="'+base64.b64encode(raw)+b'";')
 
+def web_preview(archive, raw):
+    """The public 207-channel tracks never request the kitchen or handle-specific corrective poses."""
+    import gzip
+    data=json.loads(raw)
+    cfg=data['cfg']
+    names=('face','body')
+    cfg['banks']={k:cfg['banks'][k] for k in names}
+    cfg['bankNames']=[]
+    web=dict(cfg=cfg,banks={k:data['banks'][k] for k in names})
+    block=gzip.compress(json.dumps(web,separators=(',',':')).encode(),compresslevel=4,mtime=0)
+    digest=sha256(block).hexdigest()
+    count=6
+    stride=(len(block)+count-1)//count
+    stem='ac02-'+digest[:14]
+    for i in range(count):
+        archive.writestr(f'gallery/{stem}-{i}.bin',block[i*stride:(i+1)*stride],compress_type=0)
+    print('Character preview',len(block),'bytes')
+    return (f'<meta name="ajian-preview" content="./{stem}" data-count="{count}" '
+            f'data-length="{len(block)}" data-sha256="{digest}">')
+
 def site(items, destination, preview=None):
     """Package a site for an HTTP server. Character-free by default. Only a publisher-supplied preview adds the licensed asset."""
     from zipfile import ZipFile, ZIP_DEFLATED
@@ -81,23 +101,23 @@ def site(items, destination, preview=None):
             '<script>location.replace("./gallery/"+location.search+location.hash)</script>'
             '<a href="./gallery/">Open motion library</a>')
         if preview is not None:
-            z.writestr('gallery/preview.ajian',preview)
+            tag=web_preview(z,preview)
         for rel in files:
             src=ROOT/rel
             if src.resolve()!=src:raise ValueError('Unexpected linked path')
             if preview is not None and rel=='gallery/index.html':
-                content=src.read_text('utf8').replace('<head>', '<head>\n  <meta name="ajian-preview" content="./preview.ajian">')
+                content=src.read_text('utf8').replace('<head>', '<head>\n  '+tag)
                 z.writestr(rel,content)
             else:
                 z.write(src,rel)
     with ZipFile(destination) as check:
         if check.testzip() is not None:raise RuntimeError('Archive verification failed')
-    print(len(files)+1+int(preview is not None),'files in',destination)
+    print(len(check.namelist()),'files in',destination)
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--offline',action='store_true',help='Also prepare local/ cache for opening gallery/index.html via file://')
     parser.add_argument('--site',type=Path,metavar='NEW_ZIP',help='Generate a standalone static site ZIP')
-    parser.add_argument('--character',type=Path,help='Official preview only. Includes the full licensed AC02 model in requested outputs.')
+    parser.add_argument('--character',type=Path,help='Official preview only. Includes licensed AC02 data in the requested outputs.')
     args=parser.parse_args()
     if args.character and not (args.site or args.offline):parser.error('--character needs --offline or --site')
     raw=character(args.character) if args.character else None

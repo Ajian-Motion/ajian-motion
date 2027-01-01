@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           python3 gallery/catalogue.py --site "$RUNNER_TEMP/site.zip" --character "$RUNNER_TEMP/preview.ajian"
           unzip -q "$RUNNER_TEMP/site.zip" -d "$RUNNER_TEMP/site"
-          test -s "$RUNNER_TEMP/site/gallery/preview.ajian"
+          test "$(find "$RUNNER_TEMP/site/gallery" -name 'ac02-*.bin' | wc -l)" -eq 6
           test -s "$RUNNER_TEMP/site/gallery/poses.webp"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

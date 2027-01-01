@@ -163,6 +163,13 @@
     filter(false);
     controls();
   }
+  $('preview').addEventListener('characterready',()=>{
+    if(!player)return;
+    $('modes').hidden=!player.actor;
+    $('previewNote').hidden=!player.actor;
+    $('noModel').hidden=!player.previewError;
+    controls();
+  });
   $('language').onchange = event => {
     language = event.target.value;
     try { localStorage.setItem('ajian.gallery.language', language); } catch {}
@@ -192,13 +199,14 @@
   let percent=0;
   window.addEventListener('ajian-progress',({detail})=>{
     percent=detail;
-    if (state==='loading'&&!player?.clip) $('status').textContent=t.loadingModel+' '+percent+'%';
+    if (!player?.modelDone && (state==='ready'||!player?.clip)) $('status').textContent=t.loadingModel+' '+percent+'%';
   });
   function controls() {
     $('pending').hidden=state!=='loading';
     $('play').disabled = $('seek').disabled = state !== 'ready';
     $('preview').style.visibility = state === 'ready' ? 'visible' : 'hidden';
-    $('status').textContent = state === 'ready' ? '' :
+    $('status').parentElement.classList.toggle('background', state==='ready' && !player.modelDone);
+    $('status').textContent = state === 'ready' ? (player.modelDone?'':t.loadingModel+' '+percent+'%') :
       (state==='loading' && !player?.clip && (localFile||document.querySelector('meta[name="ajian-preview"]')) ? t.loadingModel : t[state]);
     $('retry').hidden = state !== 'failed';
     label('play', playing ? t.pause : t.play);
