@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Ajian Motion · Crowd</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f6f3e8;color:#165447;font:15px/1.45 -apple-system,"Segoe UI",Roboto,"Noto Sans","PingFang SC","Hiragino Sans","Microsoft YaHei",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+p{position:fixed;left:22px;margin:0;pointer-events:none;text-shadow:0 1px 3px #f6f3e8,0 0 9px #f6f3e8}
+#said{top:18px}#said b{display:block;font-size:20px}#help{bottom:18px;opacity:.8}
+</style>
+<canvas></canvas><p id="said"></p><p id="help"></p>
+<script src="ajian-live.js"></script>
+<script>
+'use strict';
+// A small game on top of ajian-live.js. Run through the crowd: whoever is hit is shoved, and catches itself.
+const PEOPLE = Number(new URLSearchParams(location.search).get('people')) || 24, WALK = 1.4, RUN = 3.6, HUG = .5, {hypot, sin, cos, min, max, random, PI} = Math
+const WORDS = {
+ en: ['Crowd', n => `${n} bodies, no clips. A reaction takes`, 'W A S D or arrows to walk, Shift to run, drag to look around', 'Drag to walk, drag further to run'],
+ zh: ['人群', n => `${n} 个人，没有动画片段。一次反应用时`, 'W A S D 或方向键走路，Shift 奔跑，拖动转换视角', '拖动即可走路，拖得更远就会奔跑'],
+ ja: ['人混み', n => `${n}人、アニメーションのクリップなし。反応にかかる時間は`, 'W A S D か矢印キーで歩く、Shiftで走る、ドラッグで視点を回す', 'ドラッグで歩く、さらに引くと走る'],
+}
+const words = WORDS[navigator.language.slice(0, 2)] || WORDS.en, touch = matchMedia('(pointer:coarse)').matches
+const canvas = document.querySelector('canvas'), held = new Set(), all = [], times = []
+let stick = null, turn = .5, hero
+
+main()
+async function main() {
+  // One helper thread thinks for everybody. The hero ranks first, so the crowd never keeps the player waiting.
+  const world = await AjianLive.start({threads: 1})
+  const join = (x, z, rank) => { const one = world.body({x, z, face: 2 * PI * random()}, {rank}), b = {one, at: [x, z], speed: [0, 0], calm: 0, hit: 0, pace: .9 + .7 * random(), goal: [x, z], rest: 0, next: random(), wish: {stand: 1}}; all.push(b); return b }
+  hero = join(0, 0, 1)
+  while (all.length < PEOPLE + 1) {
+    const r = 2 + 7 * Math.sqrt(random()), a = 2 * PI * random(), x = r * cos(a), z = r * sin(a)
+    if (all.every(b => hypot(b.at[0] - x, b.at[1] - z) > .9)) join(x, z, 0)
+  }
+  let last = performance.now()
+  requestAnimationFrame(function picture(now) {
+    tick(min(.05, max(0, (now - last) / 1000))); last = now; draw(); requestAnimationFrame(picture)
+  })
+}
+
+function tick(dt) {
+  hero.wish = steer()
+  for (const b of all) {
+    if (!b.one.ready) continue                       // its first answer is on the way
+    if (b !== hero) stroll(b, dt)
+    b.one.steer(b.wish); b.one.step(dt)              // that is all a body needs
+    b.pose = b.one.pose()
+    const at = [b.pose.MC[0], b.pose.MC[2]]          // where its mass is
+    if (dt > 0 && b.seen) b.speed = at.map((v, i) => (v - b.at[i]) / dt)
+    b.at = at; b.seen = true; b.calm -= dt; b.hit = max(0, b.hit - dt)
+    if (b.one.news && b.one.news !== b.news) { b.news = b.one.news; if (b.news.way) { times.push(1000 * b.news.seconds); if (times.length > 60) times.shift() } }
+  }
+  all.forEach((a, i) => { for (const b of all.slice(i + 1)) if (a.seen && b.seen) bump(a, b) })
+}
+
+// Two who run into each other share the blow. The hero braces, so the others take more of it.
+function bump(a, b) {
+  const dx = b.at[0] - a.at[0], dz = b.at[1] - a.at[1], far = hypot(dx, dz); if (far > HUG || far < 1e-6) return
+  const x = dx / far, z = dz / far, closing = (a.speed[0] - b.speed[0]) * x + (a.speed[1] - b.speed[1]) * z
+  if (closing < .2) return
+  for (const [who, other, way] of [[a, b, -1], [b, a, 1]]) {
+    const s = way * min(1.2, closing * (who === hero ? .15 : other === hero ? .55 : .4))
+    if (who.calm > 0 || Math.abs(s) < .08) continue
+    who.one.shove({x: s * x, z: s * z}); who.calm = .45; who.hit = .2 + .6 * Math.abs(s)
+  }
+}
+
+// Somebody of the crowd: walks here and there, rests a little, and makes room for others.
+function stroll(b, dt) {
+  b.rest -= dt; if ((b.next -= dt) > 0) return; b.next = .25 + .2 * random()
+  let dx = b.goal[0] - b.at[0], dz = b.goal[1] - b.at[1]
+  if (hypot(dx, dz) < .8 || hypot(b.goal[0] - hero.at[0], b.goal[1] - hero.at[1]) > 12) {
+    const r = 9 * Math.sqrt(random()), a = 2 * PI * random(); b.goal = [hero.at[0] + r * cos(a), hero.at[1] + r * sin(a)]; if (random() < .45) b.rest = 1 + 4 * random(); return
+  }
+  if (b.rest > 0) { b.wish = {stand: 1}; return }
+  let way = Math.atan2(dx, dz), aside = 0
+  for (const o of all) {
+    const x = o.at[0] - b.at[0], z = o.at[1] - b.at[1], far = hypot(x, z); if (o === b || far > 1.7) continue
+    const ahead = (x * sin(way) + z * cos(way)) / far, side = x * cos(way) - z * sin(way); if (ahead > .1) aside -= (side < 0 ? -1 : 1) * ahead * (1.7 - far)
+  }
+  way += max(-1.3, min(1.3, 1.2 * aside)); b.wish = {x: b.pace * sin(way), z: b.pace * cos(way)}
+}
+
+// The player's wish, as seen in the picture.
+function steer() {
+  let x = 0, y = 0, v = held.has('ShiftLeft') || held.has('ShiftRight') ? RUN : WALK
+  for (const [k, a, b] of [['KeyW', 0, 1], ['KeyS', 0, -1], ['KeyA', -1, 0], ['KeyD', 1, 0], ['ArrowUp', 0, 1], ['ArrowDown', 0, -1], ['ArrowLeft', -1, 0], ['ArrowRight', 1, 0]]) if (held.has(k)) { x += a; y += b }
+  if (stick) { [x, y] = stick; const d = hypot(x, y); v = d < 12 ? 0 : d < 70 ? WALK : RUN }
+  const n = hypot(x, y); if (!n || !v) return {stand: 1}
+  x *= v / n; y *= v / n; return {x: x * cos(turn) + y * sin(turn), z: y * cos(turn) - x * sin(turn)}
+}
+onkeydown = e => { held.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault() }; onkeyup = e => held.delete(e.code); onblur = () => held.clear()
+let from = null
+canvas.onpointerdown = e => { if (from) return; from = [e.clientX, e.clientY, e.pointerId]; canvas.setPointerCapture(e.pointerId) }
+canvas.onpointermove = e => { if (!from || e.pointerId !== from[2]) return; if (e.pointerType === 'mouse') { turn += .006 * (e.clientX - from[0]); from[0] = e.clientX } else stick = [e.clientX - from[0], from[1] - e.clientY] }
+canvas.onlostpointercapture = () => { from = stick = null }
+
+// ---- From here on only the picture: limbs as capsules, drawn all at once, and their shadows.
+const gl = canvas.getContext('webgl2', {alpha: false, antialias: true, stencil: true}), LIGHT = [-.45, .8, -.4], FOG = [.965, .953, .91]
+const program = (vertex, fragment) => {
+  const p = gl.createProgram()
+  for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) { const s = gl.createShader(kind); gl.shaderSource(s, '#version 300 es\nprecision highp float;uniform mat4 see;uniform vec3 eye;uniform float flat_;const vec3 light=normalize(vec3(' + LIGHT + ')),fog=vec3(' + FOG + ');\n' + text); gl.compileShader(s); gl.attachShader(p, s) }
+  ;['n', 't', 'a', 'b', 'paint'].forEach((name, i) => gl.bindAttribLocation(p, i, name)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p))
+  return {p, at: Object.fromEntries(['see', 'eye', 'flat_'].map(n => [n, gl.getUniformLocation(p, n)]))}
+}
+const limbs = program(`in vec3 n;in float t;in vec4 a;in vec4 b;in vec3 paint;out vec3 N,P,C;
+void main(){vec3 y=normalize(b.xyz-a.xyz+vec3(0,1e-5,0)),x=normalize(cross(y,abs(y.y)<.9?vec3(0,1,0):vec3(1,0,0))),z=cross(x,y);N=x*n.x+y*n.y+z*n.z;P=mix(a.xyz,b.xyz,t)+mix(a.w,b.w,t)*N;if(flat_>0.)P=vec3(P.xz-light.xz/light.y*P.y,.003).xzy;C=paint;gl_Position=see*vec4(P,1);}`,
+`in vec3 N,P,C;out vec4 o;void main(){float far=smoothstep(7.,19.,distance(eye,P));if(flat_>0.){o=vec4(.09,.25,.21,.2*(1.-far));return;}
+vec3 m=normalize(N),v=normalize(eye-P);float s=max(0.,dot(m,light)),sky=.5+.5*m.y,rim=pow(1.-max(0.,dot(m,v)),3.);vec3 c=C*(.42+.33*sky+.55*s)*mix(.72,1.,smoothstep(0.,.5,P.y))+.13*rim+.1*pow(max(0.,dot(m,normalize(light+v))),30.);o=vec4(mix(c,fog,far),1);}`)
+const floor = program(`in vec3 n;out vec3 P;void main(){P=vec3(eye.x+40.*n.x,0,eye.z+40.*n.z);gl_Position=see*vec4(P,1);}`,
+`in vec3 P;out vec4 o;void main(){vec2 q=P.xz-round(P.xz),e=fwidth(P.xz);float d=length(q),w=max(e.x,e.y),far=smoothstep(6.,19.,distance(eye,P));o=vec4(mix(vec3(.9,.915,.86),vec3(.35,.55,.48),.5*(1.-smoothstep(.022,.022+1.5*w,d))*(1.-far)),1);o.rgb=mix(o.rgb,fog,far);}`)
+const buffer = (data, slots) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, slots ? gl.STATIC_DRAW : gl.STREAM_DRAW); return b }
+const shape = [], ROUND = 14, RINGS = [[-90, 0], [-60, 0], [-30, 0], [0, 0], [0, 1], [30, 1], [60, 1], [90, 1]].map(([a, t]) => [a * PI / 180, t])
+for (let r = 0; r < RINGS.length - 1; r++) for (let k = 0; k < ROUND; k++) for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const [a, t] = RINGS[r + i], u = 2 * PI * (k + j) / ROUND; shape.push(cos(a) * cos(u), sin(a), cos(a) * sin(u), t) }
+const body = gl.createVertexArray(), ground = gl.createVertexArray(), SIZE = 11, rows = new Float32Array((PEOPLE + 1) * 24 * SIZE)
+gl.bindVertexArray(body); buffer(new Float32Array(shape), true); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 16, 12)
+const stream = buffer(rows); [[2, 4, 0], [3, 4, 16], [4, 3, 32]].forEach(([i, n, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 4 * SIZE, o); gl.vertexAttribDivisor(i, 1) })
+gl.bindVertexArray(ground); buffer(new Float32Array([-1, 0, -1, 1, 0, -1, -1, 0, 1, 1, 0, 1]), true); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
+
+const J = Object.fromEntries(AjianLive.joints.map((name, i) => [name, i])), at = (S, j, [x, y, z] = [0, 0, 0]) => [0, 1, 2].map(k => S.P[3 * j + k] + S.R[9 * j + 3 * k] * x + S.R[9 * j + 3 * k + 1] * y + S.R[9 * j + 3 * k + 2] * z)
+const LIMBS = [['hips', 'spine', .1, .092], ['spine', 'chest', .092, .108], ['chest', 'neck', .108, .05], ['neck', 'head', .042, .042]]
+for (const s of ['left', 'right']) LIMBS.push([s + 'Shoulder', s + 'UpperArm', .06, .05], ['hips', s + 'UpperLeg', .09, .082], [s + 'UpperArm', s + 'LowerArm', .046, .036], [s + 'LowerArm', s + 'Hand', .036, .026], [s + 'UpperLeg', s + 'LowerLeg', .08, .052], [s + 'LowerLeg', s + 'Foot', .052, .036], [s + 'Foot', s + 'Toes', .036, .03])
+function flesh(S, paint, skin, put) {
+  for (const [a, b, r, q] of LIMBS) put(at(S, J[a]), r, at(S, J[b]), q, /Arm|Hand/.test(b) && /Arm/.test(a) ? skin : paint)
+  put(at(S, J.head, [0, .055, .012]), .083, at(S, J.head, [0, .115, .02]), .09, skin)
+  for (const s of ['left', 'right']) { const d = s === 'left' ? -1 : 1; put(at(S, J[s + 'Hand']), .028, at(S, J[s + 'Hand'], [d * .045, -.06, 0]), .024, skin); put(at(S, J[s + 'Toes']), .03, at(S, J[s + 'Toes'], [0, 0, .045]), .024, paint) }
+}
+const eye = [0, 0, 0], look = [0, 0], GREENS = [[.16, .42, .36], [.26, .5, .44], [.36, .57, .5], [.2, .36, .4], [.45, .6, .5]], mix = (a, b, u) => a.map((v, i) => v + u * (b[i] - v))
+function draw() {
+  const scale = min(2, devicePixelRatio), w = canvas.width = canvas.clientWidth * scale, h = canvas.height = canvas.clientHeight * scale
+  let n = 0; const put = (a, r, b, q, c) => { rows.set(a, n); rows[n + 3] = r; rows.set(b, n + 4); rows[n + 7] = q; rows.set(c, n + 8); n += SIZE }
+  all.forEach((b, i) => { if (!b.pose) return; const c = b === hero ? [.84, .4, .2] : mix(GREENS[i % GREENS.length], [.93, .62, .3], min(1, 2 * b.hit)); flesh(b.pose, c, b === hero ? [.96, .78, .6] : mix(c, [.93, .9, .8], .55), put) })
+  for (const i of [0, 1]) look[i] += .12 * (hero.at[i] - look[i])
+  // The eye hangs behind the hero and looks down a little.
+  const down = .36, far = w > h ? 5.6 : 7.5, f = [sin(turn) * cos(down), -sin(down), cos(turn) * cos(down)], right = [cos(turn), 0, -sin(turn)], up = [sin(turn) * sin(down), cos(down), cos(turn) * sin(down)]
+  const mid = [look[0], .85, look[1]]; mid.forEach((v, i) => { eye[i] = v - far * f[i] })
+  const zoom = 1.9 / min(1, w / h), dot = a => a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2], X = zoom * h / w * min(1, w / h), Y = zoom * min(1, w / h), A = 1.004, see = new Float32Array(16)
+  ;[[...right.map(v => v * X), -dot(right) * X], [...up.map(v => v * Y), -dot(up) * Y], [...f.map(v => v * A), -dot(f) * A - .2], [...f, -dot(f)]].forEach((row, i) => row.forEach((v, k) => { see[4 * k + i] = v }))
+  gl.viewport(0, 0, w, h); gl.clearColor(...FOG, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
+  const use = ({p, at}, flat) => { gl.useProgram(p); gl.uniformMatrix4fv(at.see, false, see); gl.uniform3fv(at.eye, eye); gl.uniform1f(at.flat_, flat) }, count = n / SIZE, verts = shape.length / 4
+  gl.disable(gl.DEPTH_TEST); use(floor, 0); gl.bindVertexArray(ground); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+  gl.bindVertexArray(body); gl.bindBuffer(gl.ARRAY_BUFFER, stream); gl.bufferSubData(gl.ARRAY_BUFFER, 0, rows, 0, n)
+  gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+  use(limbs, 1); gl.drawArraysInstanced(gl.TRIANGLES, 0, verts, count); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND)
+  gl.enable(gl.DEPTH_TEST); use(limbs, 0); gl.drawArraysInstanced(gl.TRIANGLES, 0, verts, count)
+  said.innerHTML = `<b>${words[0]}</b>${words[1](all.length)} ${times.length ? [...times].sort((a, b) => a - b)[times.length >> 1].toFixed(0) : '–'} ms`
+}
+const said = document.getElementById('said'); document.getElementById('help').textContent = words[touch ? 3 : 2]
+</script>
