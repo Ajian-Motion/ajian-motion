@@ -2,6 +2,8 @@
 
 # Work with Codex
 
+[6.5 · Preset guide](PRESETS.md)　Try a sprint up the stairs, a sharp turn or a vault. Change the inputs and generate a new take from the same controller.
+
 Open the full kit or the source checkout in Codex. Copy one request below. For source-only use, you can export JSON without loading Ajian.
 
 ## A first run

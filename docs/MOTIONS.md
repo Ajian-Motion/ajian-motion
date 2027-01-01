@@ -2,6 +2,8 @@
 
 # Motion catalog
 
+[6.5 · Preset guide](PRESETS.md)　Try a sprint up the stairs, a sharp turn or a vault. Change the inputs and generate a new take from the same controller.
+
 Use the number in the viewer and the ID with `--example`. The original numbering is preserved.
 
 | # | Motion | ID | Source | s |
@@ -15,7 +17,7 @@ Use the number in the viewer and the ID with `--example`. The original numbering
 | 16 | Wave on a run | `run-hello` | Saved track | 4.20 |
 | 17 | From low to high | `raise-cup` | Saved track | 6.42 |
 | 21 | Offer with a left step | `offer-left` | Saved track | 2.80 |
-| 23 | Set it down | `set-case` | Saved track | 4.58 |
+| 23 | Set down a cup | `set-cup` | Saved track | 3.17 |
 | 25 | Step forward | `forward` | Saved track | 4.83 |
 | 26 | Step back | `back` | Saved track | 4.07 |
 | 27 | Step left | `left` | Saved track | 4.50 |

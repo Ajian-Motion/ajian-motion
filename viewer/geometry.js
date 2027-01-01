@@ -27,9 +27,9 @@ const Geometry = (() => {
   const loc={};for(const k of ['V','rightV','upV','center','scale','A','C','color'])loc[k]=gl.getUniformLocation(prog,k);
   function mesh(data){
    const vao=gl.createVertexArray();gl.bindVertexArray(vao);
-   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+   const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
    for(let k=0;k<2;k++){gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,3,gl.FLOAT,false,24,k*12)}
-   return {vao,n:data.length/6}
+   return {vao,buffer,n:data.length/6}
   }
   function shape(){
    let data=[];
@@ -54,9 +54,65 @@ const Geometry = (() => {
   }
   const draw=(geo,c,q,sz,col)=>solid(geo,c,axes.map(x=>rotate(q,x)),sz,col);
   const base=[.29,.56,.56],dark=[.105,.245,.27],mint=[.45,.8,.72],gold=[.96,.64,.29];
-  function prop({shape,xyz_xyzw,parameter},t){
+    // Local prop geometry. Limit the number of live GPU buffers when switching clips.
+  const shapeCache=new Map();
+  function cached(key,build){
+   if(shapeCache.has(key))return shapeCache.get(key);
+   if(shapeCache.size>=192){
+    const first=shapeCache.keys().next().value;
+    gl.deleteBuffer(shapeCache.get(first).buffer);gl.deleteVertexArray(shapeCache.get(first).vao);shapeCache.delete(first)
+   }
+   const out=mesh(build());shapeCache.set(key,out);return out
+  }
+  function lathe(part){
+   const ring=part.profile;
+   return cached(JSON.stringify(ring.map(p=>p.slice(0,2))),()=>{
+    const stream=[],count=Math.min(32,part.facets||18);
+    for(let i=1;i<ring.length;i++){
+     const [y0,r0]=ring[i-1],[y1,r1]=ring[i];
+     for(let j=0;j<count;j++){
+      for(const [d,u]of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+       const a=2*Math.PI*(j+u)/count,c=Math.cos(a),s=Math.sin(a),r=d?r1:r0;
+       stream.push(r*c,d?y1:y0,r*s,...unit([(y1-y0)*c,r0-r1,(y1-y0)*s]))
+      }
+     }
+    }
+    return stream
+   })
+  }
+  function relief(g){
+   return cached(g,()=>{
+    const stream=[],w=g.nx+1;
+    const at=(i,j)=>[g.x0+i*g.dx,g.heights[j*w+i]/1000,g.z0+j*g.dz];
+    for(let j=0;j<g.nz;j++)for(let i=0;i<g.nx;i++){
+     const a=at(i,j),b=at(i+1,j),c=at(i,j+1),d=at(i+1,j+1);
+     const n=unit(cross(sub(c,a),sub(b,a)));
+     for(const p of [a,c,b,b,c,d])stream.push(...p,...n)
+    }
+    return stream
+   })
+  }
+  function assembly(parts,center,q){
+   for(const p of parts){
+    const a=p.turn||0,c=Math.cos(a),s=Math.sin(a);
+    const m=p.rot||[c,0,s,0,1,0,-s,0,c];
+    const basis=[0,1,2].map(i=>rotate(q,[m[i],m[i+3],m[i+6]]));
+    const xyz=add(center,rotate(q,p.c));
+    const profile=p.profile?.length>1;
+    solid(profile?lathe(p):box,xyz,basis,profile?[1,1,1]:p.size.map(d=>Math.max(.0001,d/2)),p.rgb)
+   }
+  }
+function prop({shape,xyz_xyzw,parameter,parts,scale,grid},t){
    const a=sample(xyz_xyzw,t),q=unit(a.slice(3)),center=a.slice(0,3);
    const at=(m,p,sz,c)=>draw(m,add(center,rotate(q,p)),q,sz,c);
+   if(shape==='assembly'){
+    if(scale&&sample(scale,t)[0]<.5)return;
+    if(parts.length===2 && parts[0].size[0]>5 && parts[0].c[1]<0)return;
+    assembly(parts,center,q);return
+   }
+   if(shape==='relief'){
+    solid(relief(grid),[0,0,0],axes,[1,1,1],[.63,.77,.57]);return
+   }
    if(shape==='cup'){
     at(cyl,[0,0,0],[.036,.054,.036],mint);at(cyl,[0,.052,0],[.037,.003,.037],gold);at(cyl,[0,.055,0],[.032,.0006,.032],base)
    }else if(shape==='stand'){

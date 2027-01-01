@@ -1,13 +1,25 @@
 ---
 name: ajian-motion
-description: Generate, adapt and preview procedural humanoid motion with Ajian Motion 6.4. Use for gesture recipes, turns and changes of speed, timed pose reconstruction, the 18 selected motions including wrist-led chopping, JSON or BVH export, and optional local VRM transfer. 适用于阿笺动作生成、关键姿势重建、步态、动作模板和骨骼导出。モーションの生成、プレビュー、ポーズ補間、書き出しに使用します。
+description: Generate, adapt and preview procedural humanoid motion with Ajian Motion 6.5. Use for gesture recipes, turns and changes of speed, timed pose reconstruction, 200 motion presets including stairs, turning and tool use, 48 featured examples including wrist-led chopping, JSON or BVH export, and optional local VRM transfer. 适用于阿笺动作生成、关键姿势重建、步态、动作模板和骨骼导出。モーションの生成、プレビュー、ポーズ補間、書き出しに使用します。
 ---
 
 # Ajian Motion
 
 Find the toolkit root by walking up from this skill to the directory containing motion.py and examples/index.json. If this skill was installed separately, use the user's checkout. Check the project README and run `python motion.py --list` from there. Use the environment with NumPy and SciPy, plus Node for pose reconstruction. The supplied test character is Ajian AC02. Use the kit's Start.html for preview. If this workspace contains only engine sources, use index.html and let the user choose their Ajian-AC02.ajian file.
 
-Keep the original menu numbers. For a request by number, resolve number to id in examples/index.json. Number 35 is the seven-cut wrist-led take. Use the whole JSON for object playback. Export BVH only when body motion on its own is wanted.
+Keep the original menu numbers. For a request by number, resolve 08–35 in examples/index.json and 36–65 in examples/expanded/index.json. Number 35 is the seven-cut wrist-led take. Use the whole JSON for object playback. Export BVH only when body motion on its own is wanted.
+
+## Full-body presets in 6.5
+
+Read docs/PRESETS.md in the user's language. For an extracted Full Kit use its ajian-motion directory. For a source checkout work next to motion.py. Use the user's local folder first. Only download if requested. Never replace an installed 6.5 with an older release.
+For "use this animation" offer the matching file under Motions/JSON or Motions/BVH. For "generate" actually run the generator. Use python motion.py --find stair and python motion.py --show stairFlow/ArmDownFree. Example:
+
+```sh
+python motion.py --preset stairFlow/ArmDownFree --set seed=731 --out local/descent.json
+python motion.py --check local/descent.json
+```
+
+Use --describe and --generate for on-demand suitcase, bucket, crate, pickup, pickup-run and shovel actions. These have no library examples. For lifting, weight is a fraction of body mass, fill is 0 to 1 and side=1 is the right hand. The JSON includes available objects, the BVH is body-only. Inspect time, support and wrist motion in the viewer. The checker assumes flat ground and may flag stair or seated poses. State limitations where an object, contact or style has no corresponding controller.
 
 ## Make the requested movement
 

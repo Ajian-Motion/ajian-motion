@@ -136,7 +136,7 @@ const StageArt=(()=>{
  const thumbnails={
   run:[.085,76],walk:[.18,70],sprint:[.54,80],'06-wave':[.45,89],'04-shoes':[.54,-51],
   'tray-stop':[.64,49],'run-hello':[.49,-30],'raise-cup':[.51,64],
-  'offer-left':[.62,-53],'set-case':[.63,62],forward:[.44,66],back:[.53,-60],
+  'offer-left':[.62,-53],'set-cup':[.63,62],forward:[.44,66],back:[.53,-60],
   left:[.5,13],right:[.51,-12],open:[.61,44],align:[.45,48],sit:[.88,65],'chop-wrist':[.49,55]
  };
  function stamp(canvas,entry,rig,evaluate,image=null){

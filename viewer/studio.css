@@ -249,3 +249,22 @@ footer:has(#strideBar:not([hidden])) #note{display:none}
  #strideBar button{font-size:11px;padding:0 6px}
  #strideBar #copyMotion svg{display:none}
 }
+
+#openPresets{white-space:nowrap;background:var(--mist);color:var(--leaf);gap:5px}
+#allPresets{width:min(810px,96vw);padding:22px;color:var(--ink);background:var(--paper)}
+#allPresets[open]{display:flex;flex-direction:column;gap:13px}
+.catalogTop,.catalogTop>div,.catalogFilters,.catalogHelp,#presetRows>div{display:flex;align-items:center;gap:12px}
+.catalogTop,.catalogHelp{justify-content:space-between}.catalogTop h2{margin:0;font-size:20px}
+#matchCount,#presetRows small{color:var(--soft);font-size:12px}
+.catalogFilters input,.catalogFilters select{border:1px solid var(--line);border-radius:10px;min-width:0;padding:9px 12px;color:inherit;background:white}
+.catalogFilters input{flex:1}.catalogFilters select{width:34%}
+.catalogHelp{background:var(--mist);border-radius:12px;padding:10px 14px;font-size:13px}
+.catalogHelp button,#presetRows button{font-size:13px;white-space:nowrap;padding:7px 10px;min-height:32px}
+#presetRows{overflow-y:auto;min-height:25vh;max-height:56vh}
+#presetRows>div{border-bottom:1px solid var(--line);padding:8px 3px}
+#presetRows>div>div{flex:1;min-width:0;overflow-wrap:anywhere}
+#presetRows small,#presetRows strong{display:block}
+#presetRows button:last-child{background:var(--leaf);color:white}
+#stage canvas.skeleton65{z-index:1;pointer-events:none}
+@media(max-width:860px){#openPresets span{display:none}#openPresets{padding:6px;font-size:12px}.bar .brand small{display:none}}
+@media(max-width:540px){#allPresets{padding:12px}#presetRows>div{gap:6px}#presetRows button{font-size:11px;padding:6px}#presetRows small{font-size:10px}.catalogHelp{font-size:12px}.bar .brand svg{display:none}}

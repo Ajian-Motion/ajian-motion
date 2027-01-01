@@ -30,3 +30,6 @@ output/
 *.onnx
 *.pt
 *.pth
+
+!skills65/models/**/*.npz
+!Motions/BVH/**/*.bvh

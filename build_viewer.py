@@ -9,7 +9,7 @@ def text(path):
 
 def main():
     cards = []
-    for meta in read(ROOT/'examples/index.json'):
+    for meta in read(ROOT/'examples/index.json') + read(ROOT/'examples/expanded/index.json'):
         track = read(ROOT/meta['path'])
         entry = dict(meta)
         if meta['solver']=='poses':
@@ -20,7 +20,7 @@ def main():
             if meta['solver']=='gait' and 'turns' in meta:
                 entry['turnTracks'] = {side: read(ROOT/file) for side,file in meta['turns'].items()}
         cards.append(entry)
-    data = dict(entries=cards, rig=rig_info(), model=read(ROOT/'model/synthetic.json') if any(x.get('cards') for x in cards) else None,
+    data = dict(entries=cards, presets=read(ROOT/'skills65/library.json'), rig=rig_info(), model=read(ROOT/'model/synthetic.json') if any(x.get('cards') for x in cards) else None,
                 cuttingShaders=read(ROOT/'viewer/cutting-shaders.json'),
                 asset=read(ROOT/'viewer/character.json'),
                 locales=read(ROOT/'viewer/locales.json'),

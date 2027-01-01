@@ -7,25 +7,23 @@ Created by [@ycwdjb599-hub](https://github.com/ycwdjb599-hub) (TY) ❤️
 **Start here** · Copy this prompt into Codex or your preferred AI coding agent.
 
 ```text
-Set up Ajian Motion for me. Download the Full Kit ZIP and SHA256SUMS.txt from
-https://github.com/Ajian-Motion/ajian-motion/releases/latest
-Verify the ZIP's SHA-256, then extract it into a new folder.
-Read AGENTS.md and ajian-motion/.agents/skills/ajian-motion/SKILL.md.
-Use an isolated environment. Keep the character files local and unchanged.
-Generate a 4-second run as JSON. Open Start.html and show me how to load it.
-I'll review and accept the character license myself.
-Then ask me what motion I'd like to create next.
+Set up Ajian Motion 6.5 from the main branch of https://github.com/Ajian-Motion/ajian-motion or use my local 6.5 folder. Read AGENTS.md and the bundled Skill. Use an isolated environment and requirements.txt. Run python motion.py --show stairFlow/ArmDownFree, then generate a stair descent with a fresh seed using --preset. Save JSON and BVH to new local files, check the JSON and show me how to load it in index.html or Start.html. I handle any character license myself.
 ```
 
 **An open-source engine for procedural human animation.** Set a stride, time a wave or reconstruct a gesture from a few poses. Preview the motion on Ajian, then export the result as JSON or BVH.
 
 You can retarget the generated animation to any character with a compatible humanoid rig, **including characters you create yourself**.
 
-**[Download the full kit · v6.4.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Full-Kit.zip)**　 Includes Ajian AC02 · 18 motions · Offline viewer
+## 6.5 · Full-body motion · 200 ready-to-use animations
 
-**Day 1 · Walk, run and sprint.** Select 08, 09 or 10, choose straight, left or right, then use **Copy prompt** to regenerate that movement with Codex. Adjust the angle, speed or duration in the prompt.
+Try a sprint up the stairs, a sharp turn or a vault. Change the inputs and generate a new take from the same controller.
 
-**[Get the nine motions · JSON + BVH](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Day1-Motions.zip)**　·　[Movement controls](docs/MOTIONS.md)
+Open index.html from source or Start.html in the Full Kit. The viewer features 48 examples. Click **200 Presets** and select Motions/JSON once per session. Browse the files directly in **Motions/index.html**.
+
+The library contains 200 distinct body tracks with matching JSON and BVH files. The 30 new featured entries are part of that set. Try 36 for stairs, 37 for a sprint turn, 38 for a vault and 65 for continuous parkour. JSON includes available prop paths. BVH contains skeletal motion in centimetres.
+
+[6.5 · ZIP](https://github.com/Ajian-Motion/ajian-motion/archive/refs/heads/main.zip)  ·  [JSON + BVH](https://github.com/Ajian-Motion/ajian-motion/tree/main/Motions)  ·  [Preset guide](docs/PRESETS.md)
+
 
 The viewer opens in English the first time. You can switch to Simplified Chinese or Japanese in the upper right. Choose **Skeleton only** to preview without the character.
 
@@ -69,7 +67,7 @@ Choose **Open motion** and select `local/run.json`. Import the BVH into a compat
 
 **Optional dialogue gestures**　Add a [timed hand gesture](docs/FORMAT.md#show-a-location-and-a-width) to point, show a width or emphasize a word. Omit `gesture` to keep the existing motion. Try [the six-second scene](docs/hands.json).
 
-## What 6.4 does
+## What 6.5 does
 
 - **Generate** Walk, run or sprint through a curve. Change pace on a single continuous route. Compose gestures from timed events such as a look, weight shift or wave.
 - **Reconstruct** planted-foot motion with 7, 13 or 21 key poses. The default is 21. The [The 6.3 pose-reconstruction model](model/MODEL.md) was trained on synthetic trajectories.

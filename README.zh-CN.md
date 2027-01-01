@@ -7,24 +7,23 @@
 **从这里开始** · 复制下面的提示词，发给 Codex 或你常用的 AI 编程智能体。
 
 ```text
-请帮我在本机用上 Ajian Motion。从下面的地址下载 Full Kit 完整包和 SHA256SUMS.txt。
-https://github.com/Ajian-Motion/ajian-motion/releases/latest
-核对 ZIP 的 SHA-256，一致后解压到新目录。
-阅读 AGENTS.md 和 ajian-motion/.agents/skills/ajian-motion/SKILL.md。
-在独立环境里安装依赖，人物文件只保留在本地，保持原样。
-生成一段 4 秒的跑步动画，保存为 JSON。打开 Start.html，告诉我如何载入并播放。
-人物协议由我本人阅读和确认。然后问我接下来想做什么动作。
+从 https://github.com/Ajian-Motion/ajian-motion 的 main 分支获取 Ajian Motion 6.5，或使用我本地的 6.5 目录。先读 AGENTS.md 和项目 Skill，在独立环境内按 requirements.txt 安装依赖。进入 motion.py 所在目录，运行 python motion.py --show stairFlow/ArmDownFree，然后用 --preset 换一个种子生成快速下楼的动作。用新文件名保存 JSON 和 BVH，检查 JSON 并告诉我怎么在 index.html 或 Start.html 里载入。人物协议由我本人处理。
 ```
 
 **开源的程序化人体动画引擎。** 调步速、编排一次招手，或用几个关键姿势还原动作。可以在阿笺身上实时预览，再导出 JSON 或 BVH。
 
 生成的动画可以通过重定向用在任何骨骼兼容的人形角色上，**包括你自己创作的角色**。
 
-**[下载完整体验包 · v6.4.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Full-Kit.zip)**　 含阿笺 AC02、18 个动作和离线播放器
+## 6.5 · 全身动作生成与 200 条现成动画
 
-**Day 1 · 走路、奔跑与冲刺。** 在 08、09、10 号里选直行、左转或右转，点击「复制提示词」发给 Codex。改一下角度、速度或时长，就能生成自己的版本。
+试试冲上楼梯、急停折返或翻越围栏。可以直接使用完成的动作，也可以改参数生成自己的版本。
 
-**[单独下载 9 段动作 · JSON 和 BVH](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Day1-Motions.zip)**　·　[查看移动参数](docs/MOTIONS.zh-CN.md)
+源码版打开 index.html，完整包打开 Start.html。首页有 48 个精选示例。点 **200 预设**，选择一次 Motions/JSON 目录，即可在本次会话中逐条预览。打开 **Motions/index.html** 可直接找文件。
+
+动作库共 200 条不同的身体轨迹，每条有 JSON 和 BVH 两种格式。新增的 30 个首页示例已包含在内。建议先看 36 号楼梯、37 号冲刺折返、38 号翻越和 65 号连续跑酷。JSON 保留已有的道具轨迹，BVH 只含骨骼，单位为厘米。
+
+[6.5 · ZIP](https://github.com/Ajian-Motion/ajian-motion/archive/refs/heads/main.zip)  ·  [JSON + BVH](https://github.com/Ajian-Motion/ajian-motion/tree/main/Motions)  ·  [动作预设指南](docs/PRESETS.zh-CN.md)
+
 
 首次打开默认显示英文。右上角可切换简体中文或日文，浏览器会记住选择。选择「仅看骨骼」可直接预览动作。
 
@@ -68,7 +67,7 @@ python motion.py --check local/run.json
 
 **可选的对话手势**　需要指方向、比划宽度或强调某个词时，可以添加[定时手势](docs/FORMAT.zh-CN.md#指出位置并比划宽度)。省略 `gesture` 就保留原动作。可试跑[六秒示例](docs/hands.json)。
 
-## 6.4 能做什么
+## 6.5 能做什么
 
 - **生成动作**　走路、奔跑和冲刺都能转弯，一条路线里可以连续变速。也可以在时间线上组合转头、移重心、挥手等事件。
 - **重建动作**　对双脚固定的自定义动作，可选 7、13 或 21 个关键姿势，默认 21。[6.3 的关键姿势重建模型](model/MODEL.zh-CN.md)使用合成轨迹训练。

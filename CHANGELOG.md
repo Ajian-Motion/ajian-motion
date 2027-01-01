@@ -1,4 +1,14 @@
-# Ajian Motion 6.4.0 · Day 1
+# Ajian Motion changes
+
+## 6.5.0 · Full-body generators
+
+- 57 controller groups and 200 recipes. Use --find, --show, --preset and --set.
+- 30 new portable examples in the player. The previous 18 keep their numbers. Number 23 now sets down a cup.
+- Full kit and standalone library with JSON and BVH tracks. Body and prop paths are generated separately.
+- Folder-based previews, rigid props, stairs, terrain and localized prompts.
+
+## 6.4.0 · Day 1
+
 
 ## English
 

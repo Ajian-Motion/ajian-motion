@@ -36,6 +36,8 @@ def render_scene(scene, keys=DEFAULT_KEYS):
 
 def main():
     catalog = {e['id']: e for e in read(ROOT/'examples/index.json')}
+    expanded = read(ROOT/'examples/expanded/index.json')
+    catalog.update({e['id']:e for e in expanded})
     p = argparse.ArgumentParser(description=__doc__)
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument('--example', choices=tuple(catalog))
@@ -43,6 +45,15 @@ def main():
     source.add_argument('--scene', type=Path, help='Timed event recipe')
     source.add_argument('--route', type=Path, help='Speed levels and path headings in JSON')
     source.add_argument('--list', action='store_true')
+    source.add_argument('--generate', choices=sorted(read(ROOT/'skills65/inputs.json')),
+                        help='Generate on request without a library clip')
+    source.add_argument('--describe', choices=sorted(read(ROOT/'skills65/inputs.json')),
+                        help='Inspect editable controller defaults')
+    source.add_argument('--find', metavar='TEXT', help='Find a preset by ID, category, or title')
+    source.add_argument('--show', metavar='ID', help='Show settings for a preset')
+    source.add_argument('--preset', metavar='ID', help='Generate a full-body motion from a preset')
+    p.add_argument('--set', action='append', default=[], metavar='NAME=VALUE',
+                   help='Override a preset setting. May be repeated.')
     source.add_argument('--check', type=Path, help='Measure a finished JSON clip and name the times to watch')
     p.add_argument('--keys', type=int, choices=KEY_COUNTS, help='Key pose count for stationary motions (default 21)')
     p.add_argument('--speed', type=float, help='Walking, running or peak sprint speed in m/s')
@@ -53,6 +64,16 @@ def main():
     p.add_argument('--avoidance', type=float, default=None, help='VRM skirt clearance gain from 0 to 1')
     p.add_argument('--out', type=Path, help='Write a new .json or .bvh file (or .npz for VRM). With --check, an optional .json for the measurements')
     args = p.parse_args()
+    if args.describe:
+        print(json.dumps(read(ROOT/'skills65/inputs.json')[args.describe],ensure_ascii=False,indent=2))
+        return
+    if args.preset and args.preset.startswith('@'):
+        p.error('Use --generate for on-demand controllers')
+    if args.set and not (args.preset or args.generate or args.example and catalog[args.example]['solver']=='skill'):
+        p.error('--set needs a preset or a 6.5 example')
+    if args.find is not None or args.show is not None:
+        from movement.presets import search
+        return search(args,p)
     if args.list:
         for key, e in catalog.items():
             print(str(e['number']).zfill(2), key.ljust(15), e['solver'].ljust(7), e['title'])
@@ -78,14 +99,20 @@ def main():
     if path.exists():
         p.error('Choose an unused output path')
     e = catalog.get(args.example)
-    solver = 'route' if args.route else e['solver'] if e else 'poses'
+    solver = 'skill' if args.preset or args.generate else 'route' if args.route else e['solver'] if e else 'poses'
     if solver != 'gait' and any(v is not None for v in (args.speed,args.seconds,args.turn)):
         p.error('Speed, duration and turn apply to gait examples. For a route, edit the JSON.')
     if solver not in ('gait', 'route') and args.seed is not None:
         p.error('Seed applies only to gait examples and routes')
     if solver != 'poses' and args.keys is not None:
         p.error('Key count applies only to planted-foot reconstructions')
-    if solver in ('gait', 'route'):
+    if solver == 'skill':
+        from movement.presets import render
+        try:
+            result = render('@'+args.generate if args.generate else args.preset or e['preset'],args.set)
+        except ValueError as exc:
+            p.error(str(exc))
+    elif solver in ('gait', 'route'):
         try:
             if solver == 'route':
                 from movement.stride import route

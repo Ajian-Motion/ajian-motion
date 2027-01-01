@@ -2,6 +2,8 @@
 
 # Start with Ajian
 
+[6.5 · Preset guide](PRESETS.md)　Try a sprint up the stairs, a sharp turn or a vault. Change the inputs and generate a new take from the same controller.
+
 ## Preview offline
 
 1. Extract the entire full kit. Open **Start.html** in desktop Chrome or Edge with WebGL 2 enabled. The viewer starts in English. Switch to Simplified Chinese or Japanese in the upper right if you prefer. To use Ajian, read the character terms and accept them yourself if you agree.

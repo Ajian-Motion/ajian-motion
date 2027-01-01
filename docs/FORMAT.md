@@ -2,6 +2,8 @@
 
 # Motion inputs and exports
 
+[6.5 · Preset guide](PRESETS.md)　Try a sprint up the stairs, a sharp turn or a vault. Change the inputs and generate a new take from the same controller.
+
 ## Full tracks
 
 Use examples/06-wave.json as a reference. Each JSON clip contains duration in seconds and poses at equally spaced times including both endpoints. A row has 207 finite numbers. The first three are the pelvis position in metres. The next 51 groups of four are local rotation quaternions in XYZW order, relative to the portable rest pose in rig.json. The coordinate system uses +Y up, +Z forward and +X toward the actor's right. Read the ordered ids and names in rig.json. The ids are sparse. They index the parent and rest tables, not columns of a pose row. Normalize rotations and keep quaternion signs continuous over time.

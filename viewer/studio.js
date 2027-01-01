@@ -46,6 +46,7 @@ function localizeUI(){
  for(const id of ['save','import']){
   $(id).setAttribute('aria-label',$(id).textContent);$(id).title=$(id).textContent
  }
+ $('librarySearch').placeholder=tr('Search presets');
  $('filter').placeholder=tr('Search motions');
  $('filter').setAttribute('aria-label',tr('Search motions'));
  for(const e of entries)buttons.get(e.id).querySelector('.motionName').textContent=tr(e.title);
@@ -92,7 +93,7 @@ function reconstruct(entry){
 // Follow ground travel on both axes, averaging out the step-to-step hip sway.
 // Older motion and scene files keep their original framing.
 function pathCamera(clip){
- if(clip.stride?.version!==1)return null;
+ if(clip.stride?.version!==1&&clip.controller!=='skills-6.5')return null;
  const rows=clip.poses,n=rows.length;
  const r=Math.min(18,Math.max(1,Math.round(.2*(n-1)/clip.duration)));
  const pred=(i,j)=>{
@@ -106,7 +107,8 @@ function pathCamera(clip){
    const w=1+Math.cos(Math.PI*k/(r+1));
    x+=w*pred(i+k,0);z+=w*pred(i+k,2);weight+=w
   }
-  return [x/weight,.845,z/weight]
+  const elevated=clip.controller==='skills-6.5'&&(clip.props?.environment||clip.props?.terrain);
+  return [x/weight,elevated?(.845+.85*(rows[i][1]-.91)):.845,z/weight]
  })
 }
 let followPath=null;
@@ -116,7 +118,9 @@ const variantButtons=all('#strideBar [data-travel]');
 let travel='straight';
 function applyVariant(entry,mode){
  const active=entry.solver==='gait' && entry.turnTracks;
- $('strideBar').hidden=!active;
+ const param=entry.solver==='skill';
+ $('strideBar').hidden=!active&&!param;
+ $('strideBar').querySelector('.segmented').hidden=!active;
  if(!active)return entry;
  travel=mode;
  for(const b of variantButtons)button(b,b.dataset.travel===mode);
@@ -131,14 +135,17 @@ for(const b of variantButtons)b.onclick=()=>{
 };
 function promptFor(entry){
  // Only bundled numerical recipes can contribute command arguments.
+ if(entry.solver==='skill')return tr('Motion prompt').replace('{cmd}','python motion.py --preset '+entry.preset);
  const a=entry.track.stride;
  const cmd='python motion.py --example '+a.kind+' --speed '+a.speed+
     ' --seconds '+a.seconds+' --turn '+a.turn+' --seed '+a.seed;
  return tr('Motion prompt').replace('{cmd}',cmd)
 }
 $('copyMotion').onclick=async()=>{
- if(!now?.turnTracks)return;
- const words=promptFor(now);
+ if(!now?.turnTracks&&now?.solver!=='skill')return;
+ await copyWords(promptFor(now))
+};
+async function copyWords(words){
  try{
   await navigator.clipboard.writeText(words);
   notify(tr('Prompt copied'),2200)
@@ -184,11 +191,12 @@ function refreshLabels(entry){
  $('detail').textContent=closeUp?tr('Overview'):tr('Hands');
  $('title').textContent=entry.solver==='local'?entry.title:tr(entry.title);
  $('clipId').textContent=entry.number?fmt(entry.number):'JSON';
- $('kind').textContent=tr(({poses:'6.3 reconstruction',gait:'Locomotion',clip:'Motion template',local:'Local JSON'})[entry.solver]);
+ $('kind').textContent=tr(({poses:'6.3 reconstruction',gait:'Locomotion',clip:'Motion template',local:'Local JSON',skill:'Full body'})[entry.solver]);
  const speed=Math.round((data.poses.length-1)/data.duration);
  $('subtitle').textContent=fixed(data.duration)+' s  ·  '+data.poses.length+tr(' frames')+'  ·  '+speed+' fps';
  $('length').textContent=fixed(data.duration)+' s';
  $('caption').textContent=entry.cards?tr('Key poses')+'  ·  '+rank:entry.solver==='gait'?tr('Procedural gait'):entry.solver==='clip'?tr('Editable motion track'):tr('Imported motion');
+ if(entry.solver==='skill')$('caption').textContent=tr('Parametric motion');
  $('note').textContent=entry.cards?tr('Change how many poses guide the reconstruction. Duration stays fixed.'):tr('Orbit and zoom');
  if(chop)$('note').textContent=tr('Select Hands for a close view. Press space to pause, then use comma or period to step through the cut.');
  if(chop)$('caption').textContent=tr('Wrist-led cuts')+'   ·   '+cutCount+' / 7';
@@ -260,6 +268,7 @@ function draw(){
    const f=showRig?scene.P[j]:scene.bone(j);shadow([f[0],0,f[2]],.21,.039,.27*Math.max(0,1-(f[1]-.078)*6))
   }
   if(showRig)StageArt.diagram(ctx,rig,scene,point,pix);
+  floor.classList.toggle('skeleton65',showRig&&data.controller==='skills-6.5');
   if(geometry)geometry(view,data.props,fraction)
  }
  const percent=Math.round(fraction*10000);
@@ -283,7 +292,7 @@ function resize(){
  draw()
 }
 function frame(t){
- if(playing&&data&&(showRig||!data.kitchen||chef)&&!document.hidden&&!dialog.open&&!busy){
+ if(playing&&data&&!$('allPresets').open&&(showRig||!data.kitchen||chef)&&!document.hidden&&!dialog.open&&!busy){
   const dt=then?Math.min(.12,(t-then)*.001):0;
   fraction+=dt*Number($('speed').value)/data.duration;
   if(fraction>=1){if(loop)fraction%=1;else{fraction=1;setPlaying(false)}}
@@ -371,13 +380,32 @@ async function loadCharacter(f){
 }
 $('import').onclick=()=>$('motionFile').click();
 $('motionFile').onchange=async e=>{
- const f=e.target.files[0];e.target.value='';if(!f)return;
+ const f=e.target.files[0];e.target.value='';if(f)await readClip(f)
+};
+async function readClip(f,key){
  try{
   if(f.size>32*1024*1024)throw Error(tr('Choose a JSON clip below 32 MB'));
   const v=JSON.parse(await f.text()),ok=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(x=>Number.isFinite(x)&&Math.abs(x)<1000);
   if(!Number.isFinite(v.duration)||v.duration<=0||v.duration>120||!Array.isArray(v.poses)||v.poses.length<2||v.poses.length>7500||!v.poses.every(r=>ok(r,207))||'grid' in v)throw Error(tr('Choose an exported motion JSON with 207 values per pose.'));
   for(const row of v.poses)for(let j=3;j<207;j+=4)if(Math.abs(Math.hypot(...row.slice(j,j+4))-1)>.01)throw Error(tr('Invalid joint rotation.'));
+  let budget=0;
   for(const p of Object.values(v.props||{})){
+   const fail=()=>{throw Error(tr('Invalid prop geometry'))};
+   if(p.shape==='assembly'){
+    if(!Array.isArray(p.parts)||p.parts.length>2048)fail();
+    if(p.scale&&(!Array.isArray(p.scale)||p.scale.length!==p.xyz_xyzw.length||!p.scale.every(w=>ok(w,3))))fail();
+    for(const z of p.parts){
+     if(!ok(z.c,3)||!ok(z.rgb,3)||!ok(z.size,3)||(z.rot&&!ok(z.rot,9))||(z.turn!=null&&!Number.isFinite(z.turn)))fail();
+     if(z.profile&&(!Array.isArray(z.profile)||z.profile.length>256||!z.profile.every(a=>Array.isArray(a)&&ok(a.slice(0,2),2))))fail();
+     budget+=1+(z.profile?.length||0);if(budget>12000)fail()
+    }
+   }
+   if(p.shape==='relief'){
+    const g=p.grid;
+    if(!g||!Number.isInteger(g.nx)||!Number.isInteger(g.nz)||g.nx<1||g.nz<1||g.nx*g.nz>90000||
+     !ok([g.dx,g.dz,g.x0,g.z0],4)||!Array.isArray(g.heights)||g.heights.length!==(g.nx+1)*(g.nz+1)||!g.heights.every(Number.isFinite))fail();
+    budget+=5000;if(budget>12000)fail()
+   }
    if(!Array.isArray(p.xyz_xyzw)||p.xyz_xyzw.length<2||!p.xyz_xyzw.every(x=>ok(x,7))||!Number.isFinite(p.parameter))throw Error(tr('Invalid prop trajectory.'))
   }
   let kitchen;
@@ -386,14 +414,15 @@ $('motionFile').onchange=async e=>{
    if(v.poses.length!==orig.poses.length||Math.abs(v.duration-orig.duration)>.00001||v.props?.knife?.xyz_xyzw?.length!==v.poses.length)throw Error(tr('Use a complete wrist chopping JSON file.'));
    kitchen=orig.kitchen
   }
-  assign({id:'upload',angle:v.stride?.version===1?59:30,track:{duration:v.duration,poses:v.poses,props:v.props,kitchen,stride:v.stride?.version===1?v.stride:undefined,controller:v.stride?.version===1?v.controller:undefined},title:f.name.slice(0,54),solver:'local'})
+  const approved=key&&key===v.preset&&lib.find(o=>o.key===key);
+  assign({id:'upload',angle:v.controller==='skills-6.5'?62:v.stride?.version===1?59:30,track:{preset:v.preset,settings:v.settings,events:v.events,duration:v.duration,poses:v.poses,props:v.props,kitchen,stride:v.stride?.version===1?v.stride:undefined,controller:v.controller==='skills-6.5'||v.stride?.version===1?v.controller:undefined},title:approved?(lang==='zh'?approved.name||approved.title:approved[lang]):f.name.slice(0,54),preset:approved?key:undefined,solver:approved?'skill':'local'})
  }catch(err){notify(err.message)}
 };
 $('save').onclick=()=>{
  // Only neutral motion leaves the viewer. Bind matrices and character data stay local.
- const out={duration:data.duration,poses:data.poses,props:data.props,kitchen:data.kitchen,inputTicks:data.inputTicks,stride:data.stride,controller:data.controller||now.solver};
+ const out={preset:data.preset,events:data.events,settings:data.settings,duration:data.duration,poses:data.poses,props:data.props,kitchen:data.kitchen,inputTicks:data.inputTicks,stride:data.stride,controller:data.controller||now.solver};
  const url=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'})),a=document.createElement('a');
- a.href=url;a.download=now.id+(now.turnTracks&&travel!=='straight'?'-'+travel:'')+(now.cards?'-'+rank:'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+ a.href=url;a.download=(now.preset?now.preset.replace('/','-'):now.id)+(now.turnTracks&&travel!=='straight'?'-'+travel:'')+(now.cards?'-'+rank:'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
 };
 $('play').onclick=()=>setPlaying(!playing);
 $('seek').oninput=e=>{setPlaying(false);fraction=e.target.valueAsNumber/10000;draw()};
@@ -428,7 +457,7 @@ matchMedia('(max-width:850px)').addEventListener('change',e=>{
  if(e.matches){$('filter').value='';filterMenu()}
 });
 document.addEventListener('keydown',e=>{
- if($('promptFallback').open||dialog.open||e.metaKey||e.ctrlKey||e.altKey)return;
+ if($('allPresets').open||$('promptFallback').open||dialog.open||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==='Escape'&&document.body.classList.contains('focus'))toggleFocus();
  if(e.target.matches('input[type=search],select'))return;
  if(e.key==='/'&&$('filter').clientWidth){e.preventDefault();$('filter').focus();return}
@@ -436,7 +465,7 @@ document.addEventListener('keydown',e=>{
  if([',','.'].includes(e.key))step(e.key===','?-1:1)
 });
 
-for(const [mode,text] of [['poses','Key poses'],['gait','Locomotion'],['clip','Motion tracks']]){
+for(const [mode,text] of [['skill','New in 6.5'],['gait','Locomotion'],['poses','Key poses'],['clip','Motion tracks']]){
  if(!entries.some(e=>e.solver===mode))continue;
  const title=document.createElement('h3');title.dataset.text=text;title.dataset.group=mode;$('menu').append(title);
  for(const e of entries.filter(x=>x.solver===mode)){
@@ -446,6 +475,59 @@ for(const [mode,text] of [['poses','Key poses'],['gait','Locomotion'],['clip','M
   b.dataset.motion=e.id;b.onclick=()=>assign(e);buttons.set(e.id,b);$('menu').append(b);
  }
 }
+// The folder picker only grants read access to files selected by the visitor.
+const drawer=$('allPresets'),lookup=$('librarySearch'),family=$('libraryFamily');
+const directories=new Map(),builtIn=new Map(entries.filter(e=>e.preset).map(e=>[e.preset,e]));
+const lib=LIBRARY.presets;
+function familyLabels(){
+ const active=family.value;
+ family.replaceChildren(new Option(tr('All groups'),''));
+ for (const [id,label] of new Map(lib.map(x=>[x.key.split('/')[0],x.family[lang]])))family.add(new Option(label,id));
+ family.value=active
+}
+
+function loadRows(){
+ const words=lookup.value.trim().toLowerCase().split(/\s+/);
+ const rows=$('presetRows');rows.replaceChildren();
+ const list=lib.filter(o=>(!family.value||o.key.startsWith(family.value+'/'))&&words.every(q=>[o.key,o.title,o.mode,o.group,o.name,o.en,o.ja,o.featured||'',...Object.values(o.family)].join(' ').toLowerCase().includes(q)));
+ $('matchCount').textContent=list.length+' / '+lib.length;
+ for(const o of list){
+  const key=o.key,row=document.createElement('div'),label=document.createElement('div');
+  const title=document.createElement('strong'),desc=document.createElement('small');
+  title.textContent=(o.featured?o.featured+'  ·  ':'')+((lang==='zh'?o.name:lang==='ja'?o.ja:o.en)||o.title||o.mode);
+  desc.textContent=key+'  ·  '+fixed(o.seconds)+' s'+(o.same?'  ·  ≈ '+o.same:'');
+  label.append(title,desc);
+  const open=document.createElement('button'),prompt=document.createElement('button');
+  const ready=directories.has(key)||builtIn.has(key);
+  open.textContent=ready?tr('Preview'):tr('Choose folder');
+  open.onclick=async()=>{
+   if(directories.has(key)){
+    drawer.close();await readClip(directories.get(key),key)
+   }else if(builtIn.has(key)){
+    drawer.close();assign(builtIn.get(key))
+   }else $('motionFolder').click()
+  };
+  prompt.textContent=tr('Copy prompt');
+  prompt.onclick=()=>copyWords(tr('Motion prompt').replace('{cmd}','python motion.py --preset '+key));
+  row.append(label,open,prompt);rows.append(row)
+ }
+}
+$('openPresets').onclick=()=>{familyLabels();loadRows();drawer.showModal();lookup.focus()};
+$('hidePresets').onclick=()=>drawer.close();
+lookup.oninput=family.onchange=loadRows;
+$('chooseFolder').onclick=()=>$('motionFolder').click();
+$('motionFolder').onchange=e=>{
+ const keys=new Set(lib.map(o=>o.key)),next=new Map();
+ for(const f of e.target.files){
+  if(!f.name.endsWith('.json'))continue;
+  const k=f.webkitRelativePath.split('/').slice(-2).join('/').slice(0,-5);
+  if(keys.has(k))next.set(k,f)
+ }
+ if(next.size){directories.clear();for(const [k,f]of next)directories.set(k,f)}
+ $('libraryHint').textContent=next.size?tr('Ready to preview')+' · '+next.size:tr('Choose the JSON folder inside Motions.');
+ e.target.value='';loadRows()
+};
+
 localizeUI();menuArt();
 button($('scenery'),storage.get('scenery')!=='off');
 window.studioStatus=()=>({clip:now?.id,rank:now?.cards?rank:null,poses:data?.poses.length,character:!!actor&&!showRig,kitchen:!!chef,cuts:cutCount,draws,playing,progress:fraction,error:gl?.getError()??0});
@@ -455,7 +537,7 @@ new ResizeObserver(()=>{
 }).observe($('banner'));
 resize();
 try{
- assign(entries.find(x=>x.id===location.hash.slice(1))||entries[0]);
+ assign(entries.find(x=>x.id===location.hash.slice(1))||entries.find(x=>x.id==='stairs-flow'));
  if(accepted&&AC02_FILE)selectCharacter();
  else if(!accepted&&storage.get('skeletonOnly')!==LIBRARY.agreementId)openLicense();
  requestAnimationFrame(frame)

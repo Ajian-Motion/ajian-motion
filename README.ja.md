@@ -7,27 +7,23 @@
 **まずはここから** · 下のプロンプトをコピーして、Codex やお使いの AI コーディングエージェントに貼り付けてください。
 
 ```text
-このパソコンで Ajian Motion を使えるようにしてください。
-次のページから Full Kit の ZIP と SHA256SUMS.txt をダウンロードしてください。
-https://github.com/Ajian-Motion/ajian-motion/releases/latest
-ZIP の SHA-256 が一致したら、新しいフォルダーに展開してください。
-AGENTS.md と ajian-motion/.agents/skills/ajian-motion/SKILL.md を読み、
-仮想環境に依存パッケージをインストールしてください。
-キャラクターファイルは変更せず、ローカルに保管してください。
-4秒間のランニングを生成して JSON に保存し、Start.html を開いて
-読み込み方と再生方法を教えてください。利用規約は私自身が確認して同意します。
-最後に、次はどんな動きを作りたいか私に聞いてください。
+https://github.com/Ajian-Motion/ajian-motion の main ブランチ、またはローカルの Ajian Motion 6.5 を使ってください。AGENTS.md と同梱の Skill を読み、独立環境に requirements.txt の依存関係を入れてください。motion.py のある場所で python motion.py --show stairFlow/ArmDownFree を実行し、--preset と新しいシードで階段を素早く下りる動作を生成してください。別名の JSON と BVH を保存し、JSON を検査して index.html または Start.html で開く方法を教えてください。キャラクター規約は自分で確認します。
 ```
 
 **人の動きをプログラムでつくる、オープンソースのアニメーションエンジン。** 歩く速さや手を振るタイミングを調整したり、少数のポーズから動きを補間したりできます。阿笺（Ajian）で再生し、JSON や BVH に書き出せます。
 
 生成したモーションは、**自分で作ったキャラクター**を含め、互換性のある人型リグを持つキャラクターにリターゲットできます。
 
-**[フルキットをダウンロード · v6.4.0](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Full-Kit.zip)**　 阿笺 AC02・全18種のモーション・オフラインビューア付き
+## 6.5 · 全身モーション生成と 200 本のアニメーション
 
-**Day 1 · 歩行、ランニング、全力疾走。** 08・09・10番で直進、左折、右折を選び、「指示をコピー」で Codex に渡せます。角度や速さ、長さを変えて新しい動きを作れます。
+階段ダッシュ、折り返し、跳び越しを試してください。用意されたモーションをそのまま使うことも、設定を変更して新しい動きを作ることもできます。
 
-**[モーション9本のみをダウンロード · JSON と BVH](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.4.0/Ajian-Motion-6.4.0-Day1-Motions.zip)**　·　[移動の設定](docs/MOTIONS.ja.md)
+ソース版は index.html、フルキットは Start.html を開きます。厳選した 48 本を確認できます。**200 プリセット** で Motions/JSON を選ぶと、ページを閉じるまで全件をプレビューできます。**Motions/index.html** から直接ファイルを探せます。
+
+異なる身体軌道が 200 本あり、それぞれ JSON と BVH で収録されています。新規の 30 本はこの中に含まれます。36 番は階段、37 番は折り返し、38 番は跳び越し、65 番はパルクールです。JSON は小道具の軌道に対応し、BVH は身体のみで単位は cm です。
+
+[6.5 · ZIP](https://github.com/Ajian-Motion/ajian-motion/archive/refs/heads/main.zip)  ·  [JSON + BVH](https://github.com/Ajian-Motion/ajian-motion/tree/main/Motions)  ·  [プリセットガイド](docs/PRESETS.ja.md)
+
 
 初回は英語で表示されます。右上で簡体字中国語または日本語に切り替えると、選択した言語がブラウザに保存されます。「骨格のみ表示」でも動きを確認できます。
 
@@ -71,7 +67,7 @@ python motion.py --check local/run.json
 
 **会話中の手ぶり**　指差し、幅の表現、言葉の強調に[時間指定の手ぶり](docs/FORMAT.ja.md#位置を指し幅を示す)を使えます。`gesture` を省くと元の動きが保たれます。[6秒の例](docs/hands.json)を試せます。
 
-## 6.4 でできること
+## 6.5 でできること
 
 - **生成**　歩きながら、または走りながら向きを変えたり、1本の経路の中で速度を変えたりできます。振り向き、重心移動、手振りなども時間軸に沿って組み合わせられます。
 - **補間**　両足を固定した独自のモーションには、7、13、21 個のキーポーズを選べます。初期値は 21 です。[6.3 のポーズ補間モデル](model/MODEL.ja.md)は合成した軌道で学習しています。
