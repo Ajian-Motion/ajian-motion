@@ -1,7 +1,10 @@
-# Unreleased · Physics moves and steps
+# Unreleased · Physics moves, steps and live play
 
 ## English
 
+- **Play it yourself** at the top of the viewer is a body you steer with the keyboard or a pad and shove at any moment. It works out a reaction in about a hundredth of a second. [Play it live](docs/LIVE.md)
+- `python build_live.py` puts this body into one script for your own game, which also moves characters in three.js. A small example lets you run through a crowd.
+- The solver is compiled to WebAssembly and gives the same answers 3.7 times as fast. `--quick` finds examples 44–49 and other journeys by reflex, in about a second.
 - Eight new examples, 36–43: jump, backflip, front flip, side flip, spin jump, full twist, star jump and leap. A solver finds them under gravity, floor contact and human strength. No recording is involved.
 - Five small experts, one for each skill, give the solver its first guess. They learned only from movements that the solver found by itself. [The model card](model/MODEL.md#move-experts)
 - Drag a slider in the viewer and the move solves itself again while it plays. It shows the push of the floor, the mass centre and the force from nowhere that is left.
@@ -14,6 +17,9 @@
 
 ## 简体中文
 
+- 播放器最上面新增「自己来操控」：用键盘或圆盘让身体走动，随时推它。每次反应只需约百分之一秒的计算。[实时操控](docs/LIVE.zh-CN.md)
+- `python build_live.py` 把这个身体做成一个脚本，可以放进你自己的游戏，也能带动 three.js 的角色。附带一个小例子，让你从人群里跑过去。
+- 求解器编译成了 WebAssembly，答案相同，速度是原来的 3.7 倍。`--quick` 凭反射求解 44–49 号示例和其他路程，约一秒就能算好。
 - 新增 36–43 号八个示例：跳跃、后空翻、前空翻、侧空翻、转体跳、后空翻转体一周、大字跳和大跳。它们由求解器在重力、地面接触和人体力量的限制下生成，没有使用录制数据。
 - 五个小型专家网络，每个动作一个，为求解器给出第一个猜测。它们只学习求解器自己找到的动作。[模型说明](model/MODEL.zh-CN.md#动作专家)
 - 在播放器里拖动滑块，动作会一边播放一边重新求解，画面上同时显示地面的推力、质心和剩余的凭空而来的力。
@@ -26,6 +32,9 @@
 
 ## 日本語
 
+- ビューアのいちばん上に「自分で動かす」を追加しました。キーボードかパッドで体を動かし、いつでも押せます。1回の反応にかかる計算は約100分の1秒です。[リアルタイムで動かす](docs/LIVE.ja.md)
+- `python build_live.py` で、この体を1つのスクリプトにまとめ、自分のゲームに入れられます。three.js のキャラクターも動かせます。人混みの中を走る小さな例も付いています。
+- ソルバーを WebAssembly にコンパイルしました。答えは同じで、3.7倍の速さです。`--quick` を付けると、44〜49番やそのほかの道のりを反射で約1秒で求めます。
 - 36〜43番の8本を追加しました。ジャンプ、バク宙、前宙、側宙、回転ジャンプ、バク宙1回ひねり、スタージャンプ、リープです。重力、床との接触、人の筋力の範囲でソルバーが動きを見つけます。収録データは使っていません。
 - 技ごとに1つ、計5つの小さなエキスパートが、ソルバーに最初の予想を渡します。学習に使ったのは、ソルバーが自分で見つけた動きだけです。[モデルの説明](model/MODEL.ja.md#動きのエキスパート)
 - ビューアでスライダーを動かすと、再生しながら動きを計算し直します。床が押す力、重心、残った「出どころのない力」も表示します。

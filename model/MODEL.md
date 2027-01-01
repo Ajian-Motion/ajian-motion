@@ -60,13 +60,13 @@ Copy `local/moves/3.json` to `model/moves.json` in a separate checkout, then run
 
 ## Steady steps
 
-`gaits.json` is a table for [steps](../docs/STEPS.md), not a network. In 22 kB it holds standing, walking at nine speeds from 0.6 to 2.2 m/s and running at eight from 1.8 to 5 m/s. Every entry is one step that can go on for ever: how long it takes, when heel, ball and toes meet and leave the floor, and eight poses of 54 numbers. The next step is its mirror image.
+`gaits.json` is a table for [steps](../docs/STEPS.md), not a network. In 124 kB it holds standing, walking from 0.6 to 2.2 m/s and running from 1.8 to 5 m/s, each in steps of 0.05 m/s. Every entry is one step that can go on for ever: how long it takes, when heel, ball and toes meet and leave the floor, and eight poses of 54 numbers. The next step is its mirror image.
 
 **Provenance.** The solver found all of them by itself from a skeleton with weight, the laws of motion, a few habits and the prices of effort in `runtime/steps.js`. No recording, no clip of this library and no other model was used. The prices were tuned. See [what steps leave out](../docs/STEPS.md#what-it-leaves-out).
 
-**In between.** At a speed that is not in the table the solver starts from a mix of its two neighbours. In the tests such a mix needs at most 0.04 body weights from nowhere, and the solved step less than 0.003.
+**Where they come from.** At 17 of these speeds the body picked its own timing. The others took over the timing of their two neighbours and were solved as well, so that [a body that is played live](../docs/LIVE.md) finds every speed ready. An entry needs less than 0.006 body weights from nowhere as it stands in the table, a mix of two neighbours at most 0.016, and a solved step less than 0.003.
 
-**Reproduce.** This takes about half a minute on an Apple M5 Max.
+**Reproduce.** This takes about ten seconds on an Apple M5 Max.
 
 ```sh
 mkdir -p local/steps
@@ -75,6 +75,47 @@ node learning/gaits_teacher.js local/steps/body.json local/steps/gaits.json
 ```
 
 Copy the result to `model/gaits.json` in a separate checkout, then run `python build_viewer.py` and the tests.
+
+## Reflexes
+
+`reflexes.json` is one network for [live play](../docs/LIVE.md), with 2.8 million weights of one byte each. For one way to step it hears 394 numbers: how the body moves, what it was told or what hit it, and when the next footfalls are planned. It answers with the price of that way and with the whole movement, 54 numbers for every control pose and the pace. It only has to say how the movement differs from a crude guess, in which the movement so far fades into the one to come. It always sees the foot that lands next as the right one, so there is just one side to learn. A few steps of the solver then make the answer obey the laws of motion.
+
+**Provenance.** The network learned only from reactions that the solver found by itself. In random minutes the body walked, ran, turned and stopped, and it was shoved at any moment, also while it was still catching itself. Every way it could have stepped was solved to the end. No recording, no clip of this library and no other model was used. There were three rounds. From the second on, the network of the round before gave the solver its first guess, and about half of the reactions were lived on as that network would have done them, so that it also learned to go on from its own mistakes. The published network learned from the last two rounds, 94,684 ways in 31,373 moments. In the second round, a body that was shoved twice within 0.2 seconds still forgot the rest of the first shove. All lessons which that could have touched had been taken out.
+
+**On moments it never practised.** Every tenth session was held back, 9,379 ways. This is the typical error (root mean square) for the best way of each moment:
+
+| | Crude guess | Network |
+| --- | ---: | ---: |
+| Joints of the legs | 0.164 rad | 0.071 rad |
+| Joints of the arms | 0.065 rad | 0.030 rad |
+| Joints of the trunk | 0.057 rad | 0.035 rad |
+| Turn of the hips | 0.064 rad | 0.033 rad |
+| Place of the hips | 0.27 m | 0.05 m |
+| Pace | 18% | 9% |
+
+In 53% of these moments it likes the same way best as the solver. That sounds poor, but in half of all moments the prices of the two best ways differ by less than 0.09. The way it likes costs 0.11 more on average, and in one moment of a hundred more than 1.6. [Play it live](../docs/LIVE.md#how-right-it-is) tells how good the finished answers are.
+
+**Reproduce.** This takes about one and a half hours on an Apple M5 Max. It needs PyTorch and a shell like those of macOS and Linux. How many lessons there are depends on what the computer gets done in the given minutes, so expect a network that is as good, not the same one.
+
+```sh
+teach() {
+  mkdir -p local/reflexes/$1
+  for worker in 1 2 3 4 5 6 7 8 9; do
+    node learning/reflex_teacher.js local/reflexes/body.json local/reflexes/$1/$worker --seed $1$worker --minutes 30 ${2:+--reflexes} ${2:+local/reflexes/$2.json} &
+  done
+  wait
+}
+mkdir -p local/reflexes
+python -m movement.body local/reflexes/body.json
+teach 1
+python learning/reflex_student.py local/reflexes/body.json local/reflexes/1 --out local/reflexes/1.json
+teach 2 1
+python learning/reflex_student.py local/reflexes/body.json local/reflexes/2 --out local/reflexes/2.json
+teach 3 2
+python learning/reflex_student.py local/reflexes/body.json local/reflexes/2 local/reflexes/3 --out local/reflexes/3.json
+```
+
+Copy `local/reflexes/3.json` to `model/reflexes.json` in a separate checkout, then run `python build_viewer.py` and the tests.
 
 ---
 

@@ -54,13 +54,13 @@ node learning/moves_exam.js local/moves/body.json local/moves/exam-3.json local/
 
 ## 稳定的步子
 
-`gaits.json` 是供[迈步](../docs/STEPS.zh-CN.md)使用的一张表，不是网络。它只有 22 kB，包含站立、0.6–2.2 m/s 的九种走路速度和 1.8–5 m/s 的八种跑步速度。每一项都是可以一直走下去的一步：用多长时间，脚跟、前脚掌和脚趾何时着地、何时离地，以及八个姿势，每个 54 个数。下一步就是它的镜像。
+`gaits.json` 是供[迈步](../docs/STEPS.zh-CN.md)使用的一张表，不是网络。它有 124 kB，包含站立、0.6–2.2 m/s 的走路和 1.8–5 m/s 的跑步，速度每隔 0.05 m/s 一项。每一项都是可以一直走下去的一步：用多长时间，脚跟、前脚掌和脚趾何时着地、何时离地，以及八个姿势，每个 54 个数。下一步就是它的镜像。
 
 **来源。** 全部由求解器自己找到，依据是带重量的骨架、运动定律、几项习惯，以及 `runtime/steps.js` 里费力的代价。没有使用录制数据、本库的动作或其他模型。这些代价经过人工调整，见[迈步目前的限制](../docs/STEPS.zh-CN.md#目前的限制)。
 
-**表中没有的速度。** 求解器从相邻两项的混合开始。在测试中，这样的混合最多需要 0.04 倍体重的凭空而来的力，求解后的步子不到 0.003。
+**这些速度怎么来的。** 在其中 17 种速度上，节奏由身体自己选定。其余速度沿用相邻两种的节奏，也经过求解，所以[实时操控的身体](../docs/LIVE.zh-CN.md)需要的每种速度都是现成的。直接使用表中的一项，凭空而来的力不到 0.006 倍体重。相邻两项的混合最多需要 0.016，再求解一次后不到 0.003。
 
-**重新生成。** 在 Apple M5 Max 上约需半分钟。
+**重新生成。** 在 Apple M5 Max 上约需十秒。
 
 ```sh
 mkdir -p local/steps
@@ -69,6 +69,47 @@ node learning/gaits_teacher.js local/steps/body.json local/steps/gaits.json
 ```
 
 在独立副本中把结果复制到 `model/gaits.json`，然后运行 `python build_viewer.py` 和测试。
+
+## 反射
+
+`reflexes.json` 是供[实时操控](../docs/LIVE.zh-CN.md)使用的一个网络，有 280 万个权重，每个占一字节。针对一种迈步方式，它听到 394 个数：身体正在怎么动、接到了什么指令或受到了什么推力、接下来的每一步计划什么时候落地。它回答这种方式的代价，以及整段动作：每个控制姿势 54 个数，外加节奏。它只需说出动作与一个粗略猜测的差别，在那个猜测里，原来的动作逐渐过渡到之后的动作。它总是把下一只落地的脚当作右脚，所以只需学习一侧。随后求解器再走几步，让答案符合运动定律。
+
+**来源。** 网络只从求解器自己找到的反应中学习。在随机的一段段时间里，身体走、跑、转弯、停下，随时会被推，还没站稳时也会被推。它可以选择的每种迈步方式都解到了底。没有使用录制数据、本库的动作或其他模型。训练共三轮。从第二轮起，上一轮的网络为求解器提供起点，约一半的反应按那个网络会做的样子继续下去，这样它也学会了从自己的错误中接着走。发布的网络学习了最后两轮，共 31,373 个时刻的 94,684 种方式。在第二轮中，身体如果在 0.2 秒内被推两次，会忘记第一次推力剩下的部分。可能受此影响的练习都已事先去掉。
+
+**从未练习过的时刻。** 每十段中留出一段不参与训练，共 9,379 种方式。下面是每个时刻最佳方式的典型误差（均方根）：
+
+| | 粗略猜测 | 网络 |
+| --- | ---: | ---: |
+| 腿部关节 | 0.164 弧度 | 0.071 弧度 |
+| 手臂关节 | 0.065 弧度 | 0.030 弧度 |
+| 躯干关节 | 0.057 弧度 | 0.035 弧度 |
+| 髋部朝向 | 0.064 弧度 | 0.033 弧度 |
+| 髋部位置 | 0.27 米 | 0.05 米 |
+| 节奏 | 18% | 9% |
+
+在这些时刻里，它有 53% 与求解器选中同一种最佳方式。听起来不高，但在一半的时刻里，最好的两种方式代价相差不到 0.09。它选中的方式平均多花 0.11，一百次中有一次超过 1.6。最终的答案有多准，见[实时操控](../docs/LIVE.zh-CN.md#有多准)。
+
+**重新生成。** 在 Apple M5 Max 上约需一个半小时，需要 PyTorch 和 macOS 或 Linux 那样的命令行。练习的数量取决于电脑在规定时间内能算多少，所以得到的网络水平相当，但不会完全相同。
+
+```sh
+teach() {
+  mkdir -p local/reflexes/$1
+  for worker in 1 2 3 4 5 6 7 8 9; do
+    node learning/reflex_teacher.js local/reflexes/body.json local/reflexes/$1/$worker --seed $1$worker --minutes 30 ${2:+--reflexes} ${2:+local/reflexes/$2.json} &
+  done
+  wait
+}
+mkdir -p local/reflexes
+python -m movement.body local/reflexes/body.json
+teach 1
+python learning/reflex_student.py local/reflexes/body.json local/reflexes/1 --out local/reflexes/1.json
+teach 2 1
+python learning/reflex_student.py local/reflexes/body.json local/reflexes/2 --out local/reflexes/2.json
+teach 3 2
+python learning/reflex_student.py local/reflexes/body.json local/reflexes/2 local/reflexes/3 --out local/reflexes/3.json
+```
+
+在独立副本中把 `local/reflexes/3.json` 复制到 `model/reflexes.json`，然后运行 `python build_viewer.py` 和测试。
 
 ---
 

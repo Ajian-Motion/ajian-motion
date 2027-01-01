@@ -6,9 +6,9 @@ Examples 44–49 walk, run, turn, stop and catch themselves after a shove. Nobod
 
 ## Shove it in the viewer
 
-Open **47 · Walk, turn and stop**. Press on the body, drag and let go. The arrow shows the direction and the strength of your shove. Time stands still while the body thinks, mostly one to four seconds on a fast computer. Then it reacts from that very moment. Right after you open an example it can take a quarter of a minute, because the page first has to solve the journey up to your shove. You can shove the body again while it is still catching itself. **Export JSON** saves what happened.
+Open **47 · Walk, turn and stop**. Press on the body, drag and let go. The arrow shows the direction and the strength of your shove. The body reacts from that very moment, by [reflex](LIVE.md#how-it-works). You can shove it again while it is still catching itself. **Export JSON** saves what happened. To steer the body as well, open [Play it yourself](LIVE.md).
 
-**Ways it weighed** lists what the body tried for the order that is running. The first line is the way it took. A bar shows how much dearer another way would have been. Often two ways cost almost the same, and then a slightly different shove leads to a different step.
+**Ways it weighed** lists what the body tried for the order that is running. The first line is the way it took. A bar shows how much dearer another way would have been. Often two ways cost almost the same, and then a slightly different shove leads to a different step. After a shove by hand the prices are what the reflexes expect, and a ~ stands in front of them.
 
 The **Poses** button shows the same journey as a plain blend from one gait to the next, without the laws. The bar **Force from nowhere** tells the two apart.
 
@@ -21,7 +21,7 @@ python motion.py --example walk-turn --set speed=1.5 steps=8 turn=-90 --seed 3 -
 python motion.py --check local/turn.json
 ```
 
-This needs Node.js, like the other physics moves. On a fast computer solving takes about one to two times as long as the clip plays. The command works with up to four threads. Set `AJIAN_THREADS` to 1, 2 or 3 to use fewer. The clip stays the same.
+This needs Node.js, like the other physics moves. On a fast computer solving takes about as long as the clip plays. The command works with up to four threads. Set `AJIAN_THREADS` to 1, 2 or 3 to use fewer. The clip stays the same. With `--quick` the body answers every order by [reflex](LIVE.md#how-it-works), and the whole command takes about a second.
 
 | ID | Settings, from least to most |
 | --- | --- |
@@ -69,7 +69,7 @@ One order may hold several words, such as `{"run": 3, "turn": 45}`. The first or
 
 ## How it works
 
-1. **Steady steps.** For standing and 17 speeds a solver has found one step that can go on for ever. The body chose its own timing: how long the step takes, and when heel, ball and toes meet and leave the floor. Between two speeds it starts from a mix and solves again. See [the table](../model/MODEL.md#steady-steps).
+1. **Steady steps.** For standing and 98 speeds a solver has found one step that can go on for ever. At 17 of them the body chose its own timing: how long the step takes, and when heel, ball and toes meet and leave the floor. The others lie in between and take over the timing of their neighbours. See [the table](../model/MODEL.md#steady-steps).
 2. **Ways.** For every order the body makes two to four plans of footfalls. A walking body goes on left, right, left and has a choice only in the number of steps. A standing one may begin with either foot. After a light shove it may also stay where it is.
 3. **A bridge for each way.** The solver joins the present movement to the steady step the order asks for. It changes the poses, the push of the floor and the rhythm of the steps together. In the first tenth of a second after a shove the muscles only carry on as before, because people, too, need about that long.
 4. **The choice.** Every way is solved to the end. Its price is the effort of the muscles, the distance from relaxed habits, and how far it falls behind the speed and direction of the order. The body takes the cheapest. In the viewer up to four helpers work side by side, each in a thread of its own. The answer does not depend on how many there are.

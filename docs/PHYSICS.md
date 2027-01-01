@@ -6,7 +6,7 @@ Examples 36–43 jump, flip, twist and leap. They are neither recorded nor anima
 
 ## Try it in the viewer
 
-Open **37 · Backflip** and drag **Height**, **Twist** or **Gravity**. The move changes at once and improves while it plays. On a fast computer it obeys the laws after about three seconds, on one four times slower after about eight. The Moon takes longer. **New take** keeps the settings and changes the small habits: which arm leads, how the feet stand, where the weight falls.
+Open **37 · Backflip** and drag **Height**, **Twist** or **Gravity**. The move changes at once and improves while it plays. On a fast computer it obeys the laws after about one second, on one four times slower after about four. The Moon takes longer. **New take** keeps the settings and changes the small habits: which arm leads, how the feet stand, where the weight falls.
 
 The three buttons show the stages of the work.
 

@@ -26,6 +26,12 @@ Open the full kit or the source checkout in Codex. Copy one request below. For s
 
 [Steps](STEPS.md)
 
+## A body to play with
+
+> Use the Ajian Motion Skill. Build ajian-live.js and let me steer my three.js character with WASD. It should run while I hold Shift and catch itself when something hits it. Play a step sound whenever a foot lands. Leave the character's own file as it is and tell me how to open the page.
+
+[Play it live](LIVE.md)
+
 ## A new gesture
 
 > Use the Ajian Motion Skill. Compose a four-second stationary greeting, shifting weight to the right and waving twice with the right hand while nodding once. Save the scene separately. Generate one version with 7 keys and another with 21. Keep the timing identical. Report which commands ran and where to preview both tracks.
