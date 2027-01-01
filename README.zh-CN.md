@@ -7,7 +7,7 @@
 **从这里开始** · 复制下面的提示词，发给 Codex 或你常用的 AI 编程智能体。
 
 ```text
-从 https://github.com/Ajian-Motion/ajian-motion 的 main 分支获取 Ajian Motion 6.5，或使用我本地的 6.5 目录。先读 AGENTS.md 和项目 Skill，在独立环境内按 requirements.txt 安装依赖。进入 motion.py 所在目录，运行 python motion.py --show stairFlow/ArmDownFree，然后用 --preset 换一个种子生成快速下楼的动作。用新文件名保存 JSON 和 BVH，检查 JSON 并告诉我怎么在 index.html 或 Start.html 里载入。人物协议由我本人处理。
+从 https://github.com/Ajian-Motion/ajian-motion 的 main 分支获取 Ajian Motion 6.5，或使用我本地的 6.5 目录。先读 AGENTS.md 和项目 Skill，在独立环境内按 requirements.txt 安装依赖。进入 motion.py 所在目录，运行 python motion.py --show stairFlow/ArmDownFree，然后用 --preset 换一个种子生成快速下楼的动作。用新文件名保存 JSON 和 BVH，检查 JSON 并告诉我怎么在本地播放器（python dev.py）或 Start.html 里载入。人物协议由我本人处理。
 ```
 
 **开源的程序化人体动画引擎。** 调步速、编排一次招手，或用几个关键姿势还原动作。可以在阿笺身上实时预览，再导出 JSON 或 BVH。
@@ -18,7 +18,7 @@
 
 试试冲上楼梯、急停折返或翻越围栏。可以直接使用完成的动作，也可以改参数生成自己的版本。
 
-源码版打开 index.html，完整包打开 Start.html。首页有 48 个精选示例。点 **200 预设**，选择一次 Motions/JSON 目录，即可在本次会话中逐条预览。打开 **Motions/index.html** 可直接找文件。
+源码版运行 `python dev.py`，打开终端显示的网址。构建离线版时，运行 `python build_viewer.py` 并打开 `dist/index.html`。完整包打开 Start.html。首页有 48 个精选示例。点 **200 预设**，选择一次 Motions/JSON 目录，即可在本次会话中逐条预览。打开 **Motions/index.html** 可直接找文件。
 
 动作库共 200 条不同的身体轨迹，每条有 JSON 和 BVH 两种格式。新增的 30 个首页示例已包含在内。建议先看 36 号楼梯、37 号冲刺折返、38 号翻越和 65 号连续跑酷。JSON 保留已有的道具轨迹，BVH 只含骨骼，单位为厘米。
 

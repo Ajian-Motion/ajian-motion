@@ -7,7 +7,7 @@ Created by [@ycwdjb599-hub](https://github.com/ycwdjb599-hub) (TY) ❤️
 **Start here** · Copy this prompt into Codex or your preferred AI coding agent.
 
 ```text
-Set up Ajian Motion 6.5 from the main branch of https://github.com/Ajian-Motion/ajian-motion or use my local 6.5 folder. Read AGENTS.md and the bundled Skill. Use an isolated environment and requirements.txt. Run python motion.py --show stairFlow/ArmDownFree, then generate a stair descent with a fresh seed using --preset. Save JSON and BVH to new local files, check the JSON and show me how to load it in index.html or Start.html. I handle any character license myself.
+Set up Ajian Motion 6.5 from the main branch of https://github.com/Ajian-Motion/ajian-motion or use my local 6.5 folder. Read AGENTS.md and the bundled Skill. Use an isolated environment and requirements.txt. Run python motion.py --show stairFlow/ArmDownFree, then generate a stair descent with a fresh seed using --preset. Save JSON and BVH to new local files, check the JSON and show me how to load it in the local viewer (python dev.py) or Start.html. I handle any character license myself.
 ```
 
 **An open-source engine for procedural human animation.** Set a stride, time a wave or reconstruct a gesture from a few poses. Preview the motion on Ajian, then export the result as JSON or BVH.
@@ -18,7 +18,7 @@ You can retarget the generated animation to any character with a compatible huma
 
 Try a sprint up the stairs, a sharp turn or a vault. Change the inputs and generate a new take from the same controller.
 
-Open index.html from source or Start.html in the Full Kit. The viewer features 48 examples. Click **200 Presets** and select Motions/JSON once per session. Browse the files directly in **Motions/index.html**.
+From source, run `python dev.py` and open the printed URL. For an offline build, run `python build_viewer.py` and open `dist/index.html`. In the Full Kit, open Start.html. The viewer features 48 examples. Click **200 Presets** and select Motions/JSON once per session. Browse the files directly in **Motions/index.html**.
 
 The library contains 200 distinct body tracks with matching JSON and BVH files. The 30 new featured entries are part of that set. Try 36 for stairs, 37 for a sprint turn, 38 for a vault and 65 for continuous parkour. JSON includes available prop paths. BVH contains skeletal motion in centimetres.
 

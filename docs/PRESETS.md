@@ -4,14 +4,14 @@
 
 Try a sprint up the stairs, a sharp turn or a vault. Change the inputs and generate a new take from the same controller.
 
-Open index.html from source or Start.html in the Full Kit. The viewer features 48 examples. Click **200 Presets** and select Motions/JSON once per session. Browse the files directly in **Motions/index.html**.
+From source, run `python dev.py` and open the printed URL. For an offline build, run `python build_viewer.py` and open `dist/index.html`. In the Full Kit, open Start.html. The viewer features 48 examples. Click **200 Presets** and select Motions/JSON once per session. Browse the files directly in **Motions/index.html**.
 
 The library contains 200 distinct body tracks with matching JSON and BVH files. The 30 new featured entries are part of that set. Try 36 for stairs, 37 for a sprint turn, 38 for a vault and 65 for continuous parkour. JSON includes available prop paths. BVH contains skeletal motion in centimetres.
 
 ## Prompt for Codex
 
 ```text
-Set up Ajian Motion 6.5 from the main branch of https://github.com/Ajian-Motion/ajian-motion or use my local 6.5 folder. Read AGENTS.md and the bundled Skill. Use an isolated environment and requirements.txt. Run python motion.py --show stairFlow/ArmDownFree, then generate a stair descent with a fresh seed using --preset. Save JSON and BVH to new local files, check the JSON and show me how to load it in index.html or Start.html. I handle any character license myself.
+Set up Ajian Motion 6.5 from the main branch of https://github.com/Ajian-Motion/ajian-motion or use my local 6.5 folder. Read AGENTS.md and the bundled Skill. Use an isolated environment and requirements.txt. Run python motion.py --show stairFlow/ArmDownFree, then generate a stair descent with a fresh seed using --preset. Save JSON and BVH to new local files, check the JSON and show me how to load it in the local viewer (python dev.py) or Start.html. I handle any character license myself.
 ```
 
 Use Python 3.10 or 3.11 and install requirements.txt next to motion.py. New controllers run offline after setup. The older key-pose path also uses Node. Use Open motion in the viewer for a new JSON file.

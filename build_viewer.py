@@ -4,12 +4,24 @@ import hashlib
 import json
 from movement.format import ROOT, read, rig_info, fit_sparse, KEY_COUNTS
 
+SCRIPTS = (
+    'runtime/dense.js', 'runtime/sparse.js', 'viewer/geometry.js', 'viewer/actor.js',
+    'viewer/cutting.js', 'viewer/stage.js', 'viewer/studio.js',
+)
+STYLE = 'viewer/studio.css'
+
 def text(path):
     return (ROOT/path).read_text(encoding="utf-8")
 
-def main():
+def examples():
+    return read(ROOT/'examples/index.json') + read(ROOT/'examples/expanded/index.json')
+
+def library(*, standalone):
     cards = []
-    for meta in read(ROOT/'examples/index.json') + read(ROOT/'examples/expanded/index.json'):
+    for meta in examples():
+        if not standalone and meta['solver']!='poses':
+            cards.append(meta)
+            continue
         track = read(ROOT/meta['path'])
         entry = dict(meta)
         if meta['solver']=='poses':
@@ -28,14 +40,32 @@ def main():
     # Ignore UI language and line ending changes. Renew consent when the terms change.
     terms = json.dumps([data['asset']['license'], data['terms']], sort_keys=True)
     data['agreementId'] = hashlib.sha256(terms.encode()).hexdigest()
-    js = ['const LIBRARY='+json.dumps(data,separators=(',',':'),allow_nan=False).replace('</','<\\/')+';']
-    for script in ['runtime/dense.js','runtime/sparse.js','viewer/geometry.js','viewer/actor.js','viewer/cutting.js','viewer/stage.js','viewer/studio.js']:
+    return data
+
+def library_script(data):
+    return 'const LIBRARY='+json.dumps(data,separators=(',',':'),allow_nan=False).replace('</','<\\/')+';'
+
+def page(*, styles, scripts, policy):
+    return (text('viewer/template.html')
+            .replace('/*POLICY*/', policy)
+            .replace('<!--STYLES-->', styles)
+            .replace('<!--SCRIPTS-->', scripts))
+
+def standalone_page(data):
+    js = [library_script(data)]
+    for script in SCRIPTS:
         js.append(text(script))
     body='\n;\n'.join(js)
     if '</script' in body.lower():raise ValueError('Unexpected script end')
-    html=text('viewer/template.html').replace('/*STYLES*/',text('viewer/studio.css')).replace('/*BUNDLE*/',body)
-    (ROOT/'index.html').write_text(html, encoding='utf-8', newline='\n')
-    print('Built index.html with',len(cards),'examples')
+    return page(styles=f'<style>{text(STYLE)}</style>', scripts=f'<script>{body}</script>',
+                policy="script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'")
+
+def main():
+    data = library(standalone=True)
+    output = ROOT/'dist'/'index.html'
+    output.parent.mkdir(exist_ok=True)
+    output.write_text(standalone_page(data), encoding='utf-8', newline='\n')
+    print('Built',output.relative_to(ROOT),'with',len(data['entries']),'examples')
 
 if __name__=='__main__':
     main()
