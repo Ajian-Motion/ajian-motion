@@ -20,8 +20,8 @@ const Steps=(()=>{
  const ROLL={walk:{on:[0,4,5],off:[19,25,28]},run:{on:[0,1,3],off:[11,14,20]},stand:{on:[0,1,2],off:[22,26,28]}};
  const smooth=u=>u<=0?0:u>=1?1:u*u*(3-2*u),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
- function create(body){
-  const moves=Recipes.create(body),{engine}=moves,{nd,nj,nc,first,count,soft}=engine,name=body.names,find=n=>name.indexOf(n);
+ function create(body,module){
+  const moves=Recipes.create(body,module),{engine}=moves,{nd,nj,nc,first,count,soft}=engine,name=body.names,find=n=>name.indexOf(n);
   // One row of numbers as seen in a mirror: number k is sign[k] times number twin[k].
   const {twin:other}=engine.reduction(true),twin=new Int32Array(nd),sign=F64(nd);
   for(let j=0;j<nj;j++)for(let k=0;k<count[j];k++){const turn=j?k:k-3;twin[first[other(j)]+k]=first[j]+k;sign[first[other(j)]+k]=turn<0?(k?1:-1):turn?-1:1}
@@ -369,7 +369,7 @@ const Steps=(()=>{
    return {q,ref,forces,clip}
   }
   become();
-  return {engine,moves,become,like,gait,placed,bridge,ways,choose,begin,advance,film,perform,run}
+  return {engine,moves,twin,sign,become,like,gait,placed,bridge,ways,choose,begin,advance,film,perform,run}
  }
 
  // ---- skills: a few plain settings in, orders out. Settings are [least, most, usual, grain].

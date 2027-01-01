@@ -1,5 +1,6 @@
 """Build a standalone, character-free preview using only this checkout."""
 from pathlib import Path
+import base64
 import hashlib
 import json
 from movement.body import body_info
@@ -36,7 +37,8 @@ def main():
     data['agreementId'] = hashlib.sha256(terms.encode()).hexdigest()
     js = ['const LIBRARY='+json.dumps(data,separators=(',',':'),allow_nan=False).replace('</','<\\/')+';']
     # The lab gives everything between the two marks to its helpers, which run in threads of their own.
-    js.append('/*SOLVER*/\n'+'\n;\n'.join(text('runtime/%s.js' % name) for name in ('physics','moves','steps'))+'\n/*SOLVER*/')
+    kernel = 'const KERNEL="%s";' % base64.b64encode((ROOT/'runtime/kernel.wasm').read_bytes()).decode()
+    js.append('/*SOLVER*/\n'+'\n;\n'.join([kernel]+[text('runtime/%s.js' % name) for name in ('physics','kernel','moves','steps')])+'\n/*SOLVER*/')
     for script in ['runtime/dense.js','runtime/sparse.js','viewer/geometry.js','viewer/actor.js','viewer/cutting.js','viewer/stage.js','viewer/lab.js','viewer/studio.js']:
         js.append(text(script))
     body='\n;\n'.join(js)

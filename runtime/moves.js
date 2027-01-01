@@ -5,7 +5,7 @@
    away from the relaxed stance and positive in the natural direction of each joint. */
 'use strict';
 const Moves=(()=>{
- const Engine=typeof Physics==='undefined'?require('./physics.js'):Physics;
+ const Engine=typeof Physics==='undefined'?require('./physics.js'):Physics,Native=typeof Kernel==='undefined'?require('./kernel.js'):Kernel;
  const F64=n=>new Float64Array(n),rad=Math.PI/180;
  const LIMB={hip:0,knee:0,point:0,toes:0,splay:0,arm:0,spread:0,elbow:0,roll:0,wrist:0,shrug:0,grip:0};
  const TRUNK={spine:0,twist:0,side:0,nod:0,look:0};
@@ -41,8 +41,10 @@ const Moves=(()=>{
   }
  }
 
- function create(body){
-  const engine=Engine.create(body),{nd,nj,nc,first}=engine,name=body.names,find=n=>name.indexOf(n);
+ // module: the compiled solver, see kernel.js. With null it runs as it is written in physics.js, the same but slower.
+ function create(body,module=Native.ready()){
+  const engine=Engine.create(body);if(module)engine.solve=Native.create(engine,module).solve;
+  const {nd,nj,nc,first}=engine,name=body.names,find=n=>name.indexOf(n);
   const S={};name.forEach((n,i)=>S[n]=first[i]);
   // Direction of each upper arm in the stance: the axis for rolling it.
   const long={};

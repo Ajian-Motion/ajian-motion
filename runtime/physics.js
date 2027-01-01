@@ -1036,7 +1036,7 @@ const Physics=(()=>{
    }
   }
   const chain0=Array.from({length:nj},(_,j)=>chain(j));
-  return {nd,nj,nc,first,count,mass,low,high,body,state,place,dynamics,need,effort,limit,pull,cost,solve,dress,reduction,spot,carries,soft,stiff}
+  return {nd,nj,nc,first,count,mass,low,high,fast,body,state,place,dynamics,need,effort,limit,pull,cost,solve,dress,timing,fit,spline,ring,reduction,spot,carries,soft,stiff,MU}
  }
  return {create,turn,spline,ring,evaluate}
 })();
