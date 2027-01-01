@@ -34,7 +34,7 @@ const checks = {
     const [slow, fast] = [null, Kernel.ready()].map(module => plans[name](Steps.create(body, module))), out = {}
     for (const part of ['q', 'forces', 'control']) out[part] = far(slow[part], fast[part])
     out.cost = Math.abs((slow.cost ?? slow.rate) - (fast.cost ?? fast.rate))
-    if (slow.answer) Object.assign(out, {steps: Math.abs(slow.answer.steps - fast.answer.steps), pace: far(slow.answer.pace, fast.answer.pace), lacks: Math.abs(slow.lacks.force - fast.lacks.force)})
+    if (slow.answer) Object.assign(out, {steps: Math.abs(slow.answer.steps - fast.answer.steps), pace: far(slow.answer.pace, fast.answer.pace), lacks: Math.max(...['force', 'twist', 'slide', 'dip'].map(k => Math.abs(slow.lacks[k] - fast.lacks[k])))})
     // What a later shove asks a movement for: its effort and its clocks
     if (slow.answer) {
       const told = m => { const e = new Float64Array(3 * nj), all = []; for (let t = m.from - 4; t < m.to + 4; t++) { m.effort(t, e); all.push(...e, m.h(t)) } return all }

@@ -927,10 +927,15 @@ const Physics=(()=>{
      }
     }
    }
+   // What still comes from nowhere. Then the fastest any sole point slides that bears a tenth of the weight, in metres a
+   // second, and the deepest one below the floor, in metres.
    const lack=()=>{
-    let f=0,m2=0;
-    for(let t=1;t<n-1;t++){dynamics(S,plan,F,t);for(let i=0;i<3;i++){f+=need[i]**2;m2+=effort[i]**2}}
-    return {force:Math.sqrt(f/(n-2)),twist:Math.sqrt(m2/(n-2))}
+    let f=0,m2=0,slide=0,dip=0;
+    for(let t=1;t<n-1;t++){
+     dynamics(S,plan,F,t);for(let i=0;i<3;i++){f+=need[i]**2;m2+=effort[i]**2}
+     for(let c=0;c<nc;c++){const i=t*nc+c,o=3*i;dip=Math.max(dip,-S.C[o+1]);if(on[i]&&on[i+nc]&&F[o+1]>.1&&F[o+3*nc+1]>.1)slide=Math.max(slide,Math.hypot(S.C[o+3*nc]-S.C[o],S.C[o+3*nc+2]-S.C[o+2])/gap[t])}
+    }
+    return {force:Math.sqrt(f/(n-2)),twist:Math.sqrt(m2/(n-2)),slide,dip}
    };
 
    // The clocks, once the poses are solved away: a small full system. Takes their part out of step as well.

@@ -20,13 +20,8 @@ typedef v128_t V;
 #define ADD(a,b) wasm_f64x2_add(a,b)
 #define SUB(a,b) wasm_f64x2_sub(a,b)
 #define MUL(a,b) wasm_f64x2_mul(a,b)
-#ifdef __wasm_relaxed_simd__
-#define MADD(a,b,c) wasm_f64x2_relaxed_madd(a,b,c)
-#define LESS(a,b,c) wasm_f64x2_relaxed_nmadd(a,b,c)
-#else
 #define MADD(a,b,c) ADD(MUL(a,b),c)     /* a b + c */
 #define LESS(a,b,c) SUB(c,MUL(a,b))     /* c - a b */
-#endif
 #define SUM(v) (wasm_f64x2_extract_lane(v,0)+wasm_f64x2_extract_lane(v,1))
 #define root __builtin_sqrt
 #define size_of __builtin_fabs
@@ -218,10 +213,17 @@ static D cost_at(const State*s,const D*q,const D*F,D W,I t){
  return e;
 }
 API(cost) D cost(I trial,D W){D e=0;for(I t=1;t<n-1;t++)e+=trial?cost_at(&T,q1,F1,W,t):cost_at(&S,q0,F0,W,t);return .5*e;}
-static D lacks[2];
+static D lacks[4];
 API(lack) D*lack(void){
- D f=0,m=0;for(I t=1;t<n-1;t++){dynamics(&S,F0,t);FOR(i,3){f+=need[i]*need[i];m+=effort[i]*effort[i];}}
- lacks[0]=root(f/(n-2));lacks[1]=root(m/(n-2));return lacks;
+ D f=0,m=0,v=0,dip=0;
+ for(I t=1;t<n-1;t++){
+  dynamics(&S,F0,t);FOR(i,3){f+=need[i]*need[i];m+=effort[i]*effort[i];}
+  FOR(c,nc){
+   I i=t*nc+c,o=3*i;dip=most(dip,-S.C[o+1]);
+   if(on[i]&&on[i+nc]&&F0[o+1]>.1&&F0[o+3*nc+1]>.1){D x=(S.C[o+3*nc]-S.C[o])/gap[t],z=(S.C[o+3*nc+2]-S.C[o+2])/gap[t];v=most(v,x*x+z*z);}
+  }
+ }
+ lacks[0]=root(f/(n-2));lacks[1]=root(m/(n-2));lacks[2]=root(v);lacks[3]=dip;return lacks;
 }
 
 /* ---- how strongly the three rows of a joint count: a symmetric matrix and a slope */
@@ -842,3 +844,19 @@ API(arrange) unsigned long arrange(void){
  return top;
 }
 API(count_settled) I count_settled(void){I k=settled;settled=0;return k;}
+
+/* ---- a layer of the small network in reflexes.js: y = W x + b, and the smooth corner behind it. An instance that does
+   this solves nothing, and its memory from room() on belongs to the caller. */
+API(room) void*room(void){return (void*)(((unsigned long)&__heap_base+15)&~15UL);}
+API(layer) void layer(const float*W,const float*b,const float*x,float*y,I rows,I cols,I corner){
+ FOR(i,rows){
+  const float*w=W+(long)i*cols;V s0=wasm_f32x4_splat(0),s1=s0,s2=s0,s3=s0;I k=0;
+#define MORE(s,o) s=wasm_f32x4_add(s,wasm_f32x4_mul(LOAD(w+k+o),LOAD(x+k+o)))
+  for(;k+16<=cols;k+=16){MORE(s0,0);MORE(s1,4);MORE(s2,8);MORE(s3,12);}
+  for(;k+4<=cols;k+=4)MORE(s0,0);
+#undef MORE
+  float a[4];SAVE(a,wasm_f32x4_add(wasm_f32x4_add(s0,s1),wasm_f32x4_add(s2,s3)));float v=a[0]+a[1]+a[2]+a[3]+b[i];
+  for(;k<cols;k++)v+=w[k]*x[k];
+  y[i]=corner?.5f*(v+__builtin_sqrtf(v*v+1)):v;
+ }
+}

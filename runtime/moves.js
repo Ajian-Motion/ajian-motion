@@ -179,23 +179,26 @@ const Moves=(()=>{
   }
 
   // The 207 numbers of every frame: hips in metres, then 51 local quaternions.
+  // One frame of a placed body as the 207 numbers of a clip. grips: how far each hand is closed.
+  const slot=new Map(body.joints.map((j,i)=>[j,i])),digit=new Map(body.digits.map(d=>[d.joint,d])),thumb=body.joints[find('leftHand')]+15;     // the last digit of the left hand
+  function row(s,t,grips,out,o=0){
+   for(let i=0;i<3;i++)out[o+i]=s.P[3*t*nj+i];
+   body.order.forEach((id,k)=>{
+    let R;
+    if(slot.has(id)){
+     const j=slot.get(id),own=s.R.subarray(9*(t*nj+j),9*(t*nj+j)+9);
+     R=j?mul(flip(s.R.subarray(9*(t*nj+body.parent[j]),9*(t*nj+body.parent[j])+9)),own):own
+    }else{const d=digit.get(id),g=grips[id>thumb?1:0];R=about(...d.rest.map((v,i)=>v+g*d.fold[i]))}
+    out.set(quaternion(R),o+3+4*k)
+   });
+   return out
+  }
   function bake(plan,q){
-   const {n,dt}=plan,s=engine.state(n),order=body.order,out=F64(207*n);
+   const {n,dt}=plan,s=engine.state(n),out=F64(207*n),grips=plan.grip.map(v=>through(plan.at,v));
    engine.place(s,q,plan.ref);
-   const slot=new Map(body.joints.map((j,i)=>[j,i])),digit=new Map(body.digits.map(d=>[d.joint,d]));
-   const grips=plan.grip.map(v=>through(plan.at,v)),thumb=body.joints[find('leftHand')]+15;     // the last digit of the left hand
    for(let t=0;t<n;t++){
-    for(let i=0;i<3;i++)out[207*t+i]=s.P[3*t*nj+i];
-    order.forEach((id,k)=>{
-     let R;
-     if(slot.has(id)){
-      const j=slot.get(id),own=s.R.subarray(9*(t*nj+j),9*(t*nj+j)+9);
-      R=j?mul(flip(s.R.subarray(9*(t*nj+body.parent[j]),9*(t*nj+body.parent[j])+9)),own):own
-     }else{const d=digit.get(id),g=grips[id>thumb?1:0](t*dt);R=about(...d.rest.map((v,i)=>v+g*d.fold[i]))}
-     const v=quaternion(R),o=207*t+3+4*k;
-     if(t){let e=0;for(let i=0;i<4;i++)e+=v[i]*out[o-207+i];if(e<0)for(let i=0;i<4;i++)v[i]=-v[i]}
-     out.set(v,o)
-    })
+    row(s,t,grips.map(g=>g(t*dt)),out,207*t);
+    if(t)for(let o=207*t+3;o<207*t+207;o+=4){let e=0;for(let i=0;i<4;i++)e+=out[o+i]*out[o-207+i];if(e<0)for(let i=0;i<4;i++)out[o+i]=-out[o+i]}
    }
    return out
   }
@@ -282,7 +285,7 @@ const Moves=(()=>{
    }
    return out
   }
-  return {engine,pose,plan,bake,clip,facing,mirrored,recall,unfold,lesson,nowhere,settle,perform}
+  return {engine,pose,plan,row,bake,clip,facing,mirrored,recall,unfold,lesson,nowhere,settle,perform}
  }
 
  // Small habits that differ from take to take: which arm leads, how the feet stand, where the weight falls.

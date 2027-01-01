@@ -103,6 +103,21 @@ const checks = {
     return {way: second.way, wait, after: second.at - first.at, force: move.nowhere.force, same: JSON.stringify(calm.poses.slice(0, last)) === JSON.stringify(poses.slice(0, last))}
   },
 
+  // Shoved in the middle of a turn, it goes on turning without a jump and still ends up facing where it was told to.
+  turning() {
+    const walk = steady('walk', 1.3), way = (a, job, from, i) => finish(kit.bridge({a, b: walk, ...job, ...kit.ways(a, walk, from, job)[i], stages: [[30000, 0]]}))
+    const turn = way(walk, {turn: 2}, 24, 1), most = (m, from, to) => { let v = 0; for (let t = from; t < to; t++) v = Math.max(v, Math.abs(m.heading(t + 1) - m.heading(t))); return v }
+    return [12, 24, 36, 48].map(late => { const from = turn.from + late, m = way(turn, {push: {side: .4}}, from, 1); return {jump: most(m, from - 3, m.to + 6), calm: most(turn, turn.from, turn.to), end: m.heading(m.to + 6)} })
+  },
+
+  // Whoever changes their mind in the middle of a shove still gets the rest of it, and the same one in all.
+  interrupted() {
+    const walk = steady('walk', 1.3), go = (a, from, job) => finish(kit.bridge({a, b: walk, ...job, ...kit.ways(a, walk, from, job)[1], stages: [[1000, 4], [30000, 10]]}))
+    const sum = (m, from) => { let s = 0; for (let t = from; t < from + 30; t++) s += m.hits?.impulse[3 * (t - m.hits.zero) + 2] || 0; return 9.81 * s }
+    const shoved = go(walk, 24, {push: {front: .5}}), turned = go(shoved, 30, {turn: .2}), again = go(kit.brief(shoved), 30, {push: {front: .3}}), calm = go(shoved, 48, {turn: .2})
+    return {whole: sum(shoved, 21), rest: sum(shoved, 30), kept: sum(turned, 30), added: sum(again, 30), later: calm.hits, felt: turned.felt.front, force: [turned, again].map(m => m.lacks.force)}
+  },
+
   // Each way has a helper of its own, so there are never more than four.
   ways() {
     const bodies = [['stand', 0], ['walk', 1.4], ['run', 3], ['run', 5]].map(g => steady(...g)), some = (list, f) => Math.max(...list.map(f))

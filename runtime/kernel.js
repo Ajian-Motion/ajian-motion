@@ -143,7 +143,7 @@ const Kernel=(()=>{
    }
    const atStep=adr('step'),dz=f('dz',n*nz),step1=dz.subarray(0,m),at1=adr('dz');      // dz has at least as many places as step, and is free then
    const settle=function*(trial,W){for(let t=1;t<n-1;t+=16){yield null;k.settle(trial,W,t,Math.min(n-1,t+16))}};
-   const lack=()=>{const [force,twist]=new Float64Array(k.memory.buffer,k.lack(),2);return {force,twist}};
+   const lack=()=>{const [force,twist,slide,dip]=new Float64Array(k.memory.buffer,k.lack(),4);return {force,twist,slide,dip}};
 
    let patience=3,steps=0,best=null;
    for(let stage=0;stage<stages.length;stage++){
@@ -202,6 +202,15 @@ const Kernel=(()=>{
  }
  const lost=()=>Error('The plan or the first guess holds something that is not a number');
  const load=bytes=>new WebAssembly.Module(bytes);
+ // The layers of a small network, [weights, bias] by name. What comes back works out one of them, or some of its rows.
+ function layers(module,all){
+  const {exports:k}=new WebAssembly.Instance(module,{}),at={};let top=k.room(),wide=0,long=0;const place=n=>{const o=top;top+=4*n+15&~15;return o};
+  for(const [name,[W,b]] of Object.entries(all)){const cols=W.length/b.length;at[name]={W:place(W.length),b:place(b.length),cols,rows:b.length};wide=Math.max(wide,cols);long=Math.max(long,b.length)}
+  const X=place(wide),Y=place(long),more=top-k.memory.buffer.byteLength;if(more>0)k.memory.grow(Math.ceil(more/65536));
+  const view=(o,n)=>new Float32Array(k.memory.buffer,o,n);for(const [name,[W,b]] of Object.entries(all)){view(at[name].W,W.length).set(W);view(at[name].b,b.length).set(b)}
+  const x=view(X,wide),y=view(Y,long);
+  return (name,input,bend=true,from=0,rows=at[name].rows)=>{const {W,b,cols}=at[name];x.set(input);k.layer(W+4*from*cols,b+4*from,X,Y,rows,cols,bend?1:0);return y.slice(0,rows)}
+ }
  /* The compiled kernel, made once. null in a browser without WebAssembly, or whose WebAssembly is too old for it: then
     physics.js does the work itself. In the page, build_viewer.py writes the file into KERNEL. */
  let kept;
@@ -211,6 +220,6 @@ const Kernel=(()=>{
   try{kept=load(bytes)}catch{kept=null}
   return kept
  }
- return {create,load,ready}
+ return {create,load,ready,layers}
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Kernel;

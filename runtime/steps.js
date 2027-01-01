@@ -9,7 +9,7 @@
 const Steps=(()=>{
  const Engine=typeof Physics==='undefined'?require('./physics.js'):Physics,Recipes=typeof Moves==='undefined'?require('./moves.js'):Moves;
  const F64=n=>new Float64Array(n),rad=Math.PI/180,FAR=1e6,PART={heel:0,ball:1,toe:2};
- const N=24,KNOT=3,BLOCKS=N/KNOT;                       // frames to a step, and frames to a control pose
+ const N=24,KNOT=3,BLOCKS=N/KNOT,GRAVITY=9.81;          // frames to a step, and frames to a control pose
  // What the body is like. Strength in newton metres per kilogram, about each limb's own axes: one way, then the other.
  const NATURE={trunk:5,arms:.6,toes:.4,lift:.02,dive:1.3,halt:.8,brake:8,effort:2.44,ease:2.6e-5,swing:1,bend:2.2,keen:1,lean:5,look:.3,
   strength:{UpperLeg:[3,4.2,1.2,1.2,1.8,1.8],LowerLeg:[1,2.3,0,0,0,0],Foot:[1.95,.7,0,0,.7,.7]}};
@@ -82,7 +82,7 @@ const Steps=(()=>{
   }
   function base(n,dt,zero,falls,habit,dive=own.dive){
    const ref=F64(9*n);for(let t=0;t<n;t++)upright(ref,t,0);
-   return {n,dt,gravity:9.81,mirror:false,ref,...ground(n,zero,falls,dive),ties:ties(n,zero,falls,habit),rest:F64(nd),restW:own.restW,key:F64(n*nd),keyW:F64(n*nd),still:F64(n),clear:own.clear,holds:[],muscle:own.muscle,price:own.price}
+   return {n,dt,gravity:GRAVITY,mirror:false,ref,...ground(n,zero,falls,dive),ties:ties(n,zero,falls,habit),rest:F64(nd),restW:own.restW,key:F64(n*nd),keyW:F64(n*nd),still:F64(n),clear:own.clear,holds:[],muscle:own.muscle,price:own.price}
   }
   // Upright and facing this way. Positive is to the right.
   function upright(ref,t,angle){const c=Math.cos(angle),s=Math.sin(angle);ref.set([c,0,s,0,1,0,-s,0,c],9*t)}
@@ -94,7 +94,7 @@ const Steps=(()=>{
    shift[2]=speed*step;plan.loop={blocks:BLOCKS,twin,sign,shift};
    for(let t=0;t<n;t++){guess[t*nd+1]=tall;guess[t*nd+2]=speed*step/N*(t-1)}
    const r=yield* engine.solve(plan,guess,control?{control,stages}:{stages:[[1000,14],[30000,30]]});
-   return {kind,speed,step,roll,plan,q:r.q,forces:r.forces,control:r.control,lacks:{force:r.force,twist:r.twist},rate:r.cost/step}
+   return {kind,speed,step,roll,plan,q:r.q,forces:r.forces,control:r.control,lacks:{force:r.force,twist:r.twist,slide:r.slide,dip:r.dip},rate:r.cost/step}
   }
   // A gait like one that is known, whose timing it takes over as it is. rough: only the floor forces are solved.
   function* like(kind,speed,{step,roll,control,worth},rough=false){
@@ -147,13 +147,13 @@ const Steps=(()=>{
   // The same movement somewhere else on the floor: turned about the origin, then moved.
   function placed(m,angle,x=0,z=0){
    const c=Math.cos(angle),s=Math.sin(angle),spin=(v,o)=>{const a=v[o],b=v[o+2];v[o]=c*a+s*b;v[o+2]=c*b-s*a};
-   return {...m,final:m.final+angle,heading:t=>m.heading(t)+angle,going:t=>{const [a,b]=m.going(t);return [c*a+s*b,c*b-s*a]},
+   return {...m,place:{angle,x,z},final:m.final+angle,heading:t=>m.heading(t)+angle,going:t=>{const [a,b]=m.going(t);return [c*a+s*b,c*b-s*a]},
     pose(p,out,o=0){m.pose(p,out,o);spin(out,o);out[o]+=x;out[o+2]+=z},
     force(t,out,o=0){m.force(t,out,o);for(let i=0;i<nc;i++)spin(out,o+3*i)}}
   }
 
   // The same movement, with every frame called d later.
-  const renamed=(m,d)=>({...m,h:t=>m.h(t-d),habit:t=>m.habit(t-d),heading:t=>m.heading(t-d),going:t=>m.going(t-d),
+  const renamed=(m,d)=>({...m,hits:m.hits&&{...m.hits,zero:m.hits.zero+d},h:t=>m.h(t-d),habit:t=>m.habit(t-d),heading:t=>m.heading(t-d),going:t=>m.going(t-d),
    pose:(p,out,o)=>m.pose(p-d/KNOT,out,o),effort:(t,out,o)=>m.effort(t-d,out,o),force:(t,out,o)=>m.force(t-d,out,o)});
   // At rest means a steady stand. A bridge that leads to one is still on its way.
   const rests=m=>m.kind==='stand'&&m.to===undefined;
@@ -165,14 +165,24 @@ const Steps=(()=>{
      anything changes. to: the frame from which it is b, somewhere on the floor. falls: every footfall that matters.
      turn: how much further right it faces in the end. push: {side, front, up, lasts, joint}, in metres a second for the
      whole body. delay: the seconds during which the muscles merely carry on. late: how many frames later those of a are
-     called here. stages: how hard to look, as solve() wants
-     it. answer: what solve() found for the very same bridge before, here or elsewhere. */
-  function* bridge({a,b,from,to,falls,turn=0,push=null,delay=.1,late=0,stages=[[1000,12,true],[30000,6,true],[30000,60]]},answer=null){
+     called here. stages and enough: how hard to look, as solve()
+     wants them. instinct: what fills in a better first guess, see reflexes.js. loose: the numbers of the body that may still
+     move away from it, or else all of them. watch: hears of every step of solve() and may end it. answer: what solve()
+     found for the very same bridge before, here or elsewhere. */
+  function outline({a,b,from,to,turn=0,push=null,delay=.1,late=0}){
    if(late)a=renamed(a,late);
    const zero=from-KNOT,n=to+KNOT-zero+1,nk=(n-1)/KNOT+4,last=(to-zero)/KNOT,end=last*KNOT,final=a.final+turn,goal=placed(b,final);
    const wait=seconds=>{let t=KNOT;for(let s=0;s<seconds&&t<end-KNOT;t++)s+=a.h(from+t-KNOT);return t},soon=wait(push?delay:0);
-   const share=(t,u=0,v=1)=>smooth(((t-zero-soon)/(end-soon)-u)/(v-u)),habit=t=>{const u=share(t),x=a.habit(t),y=b.habit(t),v={};for(const k in y)v[k]=x[k]+(y[k]-x[k])*u;return v};
-   const heading=t=>a.heading(t)+turn*share(t,0,.9),plan=base(n,b.h(0),zero,falls,habit,b.kind==='stand'?own.halt:own.dive),given=F64(nk*nd);
+   const share=(t,u=0,v=1)=>smooth(((t-zero-soon)/(end-soon)-u)/(v-u)),heading=t=>{const u=share(t,0,.9);return a.heading(t)*(1-u)+final*u};    // a may still be turning itself
+   // What hits it from now on, in metres a second and the way it faces: this shove and what is left of the last one.
+   const rest=[0,0,0],c=Math.cos(a.heading(from)),s=Math.sin(a.heading(from));if(a.hits)for(let i=3*(from-a.hits.zero);i<a.hits.impulse.length;i++)rest[i%3]+=GRAVITY*a.hits.impulse[i];
+   const felt={side:(push?.side||0)+c*rest[0]-s*rest[2],front:(push?.front||0)+s*rest[0]+c*rest[2],up:(push?.up||0)+rest[1]};
+   return {a,zero,n,nk,last,end,final,goal,soon,share,heading,felt:Math.hypot(felt.side,felt.front,felt.up)>1e-6?felt:null}
+  }
+  function* bridge({stages=[[1000,12,true],[30000,6,true],[30000,60]],enough=1e-4,instinct=null,loose=null,watch=null,...job},answer=null){
+   const {b,from,to,falls,turn=0,push=null}=job,line=outline(job),{a,zero,n,nk,last,end,final,goal,soon,share,heading,felt}=line;
+   const habit=t=>{const u=share(t),x=a.habit(t),y=b.habit(t),v={};for(const k in y)v[k]=x[k]+(y[k]-x[k])*u;return v};
+   const plan=base(n,b.h(0),zero,falls,habit,b.kind==='stand'?own.halt:own.dive),given=F64(nk*nd);
    for(let t=0;t<n;t++)upright(plan.ref,t,heading(zero+t));
    for(let p=0;p<nk;p++)(p<last?a:goal).pose(p+zero/KNOT,given,p*nd);
    plan.ends={first:KNOT+1,last,base:given,free:[0,2],worth:[b.worth*Math.sin(final),b.worth*Math.cos(final)],rate:b.rate-b.worth*b.speed};
@@ -190,12 +200,14 @@ const Steps=(()=>{
    }
    plan.clock=F64(n-1);
    // Every frame gets its share of the shove, however long it lasts in the end, so the whole of it is always the same.
+   // Whoever changes their mind in the middle of one still gets the rest of it.
+   const impulse=Float64Array.from({length:3*n},(_,i)=>a.hits?.impulse[i+3*(zero-a.hits.zero)]||0);
    if(push){
     const w=F64(n),lasts=push.lasts??.2,now=a.heading(from),c=Math.cos(now),s=Math.sin(now),side=push.side||0,front=push.front||0;let sum=0;
     for(let t=KNOT,at=0;at<lasts&&t<n-1;at+=a.h(zero+t++))sum+=w[t]=Math.sin(Math.PI*at/lasts)**2;
-    const impulse=Float64Array.from({length:3*n},(_,i)=>[c*side+s*front,push.up||0,c*front-s*side][i%3]*w[(i-i%3)/3]/(sum*plan.gravity));
-    plan.push={j:find(push.joint||'chest'),o:[0,.08,0],impulse}
+    for(let i=0;i<3*n;i++)impulse[i]+=[c*side+s*front,push.up||0,c*front-s*side][i%3]*w[(i-i%3)/3]/(sum*GRAVITY)
    }
+   const joint=push?.joint||a.hits?.joint||'chest',hits=impulse.some(v=>v)?{zero,joint,impulse}:null;if(hits)plan.push={j:find(joint),o:[0,.08,0],impulse};
    if(push){const w=F64(n),e=F64(3*n*nj);for(let t=0;t<soon;t++){w[t]=30;a.effort(t+zero,e,3*t*nj)}plan.aim={w,e}}
    // Once it has noticed, it wants to go as fast as b does at the same point of the step, the way it faces.
    const v=F64(2*n),w=F64(n);for(let t=soon;t<n-1;t++){const [x,z]=b.going(zero+t),g=heading(zero+t),c=Math.cos(g),s=Math.sin(g);v[2*t]=c*x+s*z;v[2*t+1]=c*z-s*x;w[t]=own.keen*smooth((t-soon+1)/(N/2))}
@@ -206,19 +218,34 @@ const Steps=(()=>{
     const u=smooth((p-KNOT)/(last-KNOT)),g=p+zero/KNOT;a.pose(g-1,u0);a.pose(g,u1);goal.pose(g-1,v0);goal.pose(g,v1);
     for(let k=0;k<nd;k++)c[p*nd+k]=k===0||k===2?c[(p-1)*nd+k]+(1-u)*(u1[k]-u0[k])+u*(v1[k]-v0[k]):(1-u)*u1[k]+u*v1[k]
    }
-   const S=engine.state(n),r=answer||(yield* engine.solve(plan,null,{control:c,stages,enough:1e-4}));if(answer){plan.pace.x.set(r.pace);engine.dress(plan,r.pace)}
+   if(instinct)instinct({...job,...line},c,pace);
+   const S=engine.state(n),r=answer||(yield* engine.solve(plan,null,{control:c,stages,enough,loose,watch}));if(answer){plan.pace.x.set(r.pace);engine.dress(plan,r.pace)}
    engine.place(S,r.q,plan.ref);
    const known=F64(3*n*nj),moved=[0,2].map(k=>r.control[last*nd+k]-given[last*nd+k]),{clock:h}=plan,after=placed(b,final,...moved);
    for(let t=1;t<n-1;t++){engine.dynamics(S,plan,r.forces,t);engine.pull(S,t,known,3*nj*t)}
    // As something that goes on: a until its first frame, b after its last one.
    const local=t=>t>zero&&t<zero+n-1,then=t=>t<=zero?a:after;
-   return {kind:b.kind,speed:b.speed,roll:b.roll,a,b,after,from,to,plan,q:r.q,forces:r.forces,control:r.control,lacks:{force:r.force,twist:r.twist},cost:r.cost,answer:r,push,final,
+   return {kind:b.kind,speed:b.speed,roll:b.roll,a,b,after,from,to,plan,q:r.q,forces:r.forces,control:r.control,lacks:{force:r.force,twist:r.twist,slide:r.slide,dip:r.dip},cost:r.cost,answer:r,push,felt,hits,final,
     falls:(p,q)=>[...falls.filter(f=>f.on[0]<=to),...(b.kind==='stand'?[]:b.falls(to+1,q).filter(f=>f.on[0]>to))],
     h:t=>t<zero?a.h(t):t<to?h[t-zero]:b.h(t),habit:t=>t<from?a.habit(t):t<to?habit(t):b.habit(t),heading:t=>t<zero?a.heading(t):t<to?heading(t):final,going:t=>after.going(t),
     pose(p,out,o=0){const i=p-zero/KNOT;if(i<0)a.pose(p,out,o);else if(i<=last)for(let k=0;k<nd;k++)out[o+k]=r.control[i*nd+k];else after.pose(p,out,o)},
     effort(t,out,o=0){if(local(t))for(let i=0;i<3*nj;i++)out[o+i]=known[3*nj*(t-zero)+i];else then(t).effort(t,out,o)},
     force(t,out,o=0){if(local(t))for(let i=0;i<3*nc;i++)out[o+i]=r.forces[3*nc*(t-zero)+i];else then(t).force(t,out,o)},
     shove(t,out){for(let i=0,k=t-zero;i<3;i++)out[i]=plan.push&&local(t)?2*plan.push.impulse[3*k+i]/(h[k]+h[k-1]):0;return plan.push}}
+  }
+
+  /* The same movement as plain numbers, without whatever came before it. A game that goes on for hours keeps only this.
+     Frames from before its first one look like that one. */
+  function brief(m){
+   const {from,to,after,control,kind,final}=m,zero=from-KNOT,{n,clock,ends:{last}}=m.plan,turns=F64(n),habits=[],efforts=F64(3*nj*n),forces=F64(3*nc*n),past=m.falls(from-2*N,to);
+   for(let t=0;t<n;t++){turns[t]=m.heading(zero+t);habits.push(m.habit(zero+t));m.effort(Math.max(zero+t,zero+1),efforts,3*nj*t);m.force(Math.max(zero+t,zero+1),forces,3*nc*t)}
+   const row=(all,size,late)=>(t,out,o=0)=>{const i=Math.max(0,t-zero);if(i<n-1)for(let k=0;k<size;k++)out[o+k]=all[size*i+k];else late(t,out,o)};
+   return {kind,speed:m.speed,roll:m.roll,from,to,after,final,lacks:m.lacks,cost:m.cost,control,clock,turns,last,hits:m.hits,
+    falls:(p,q)=>[...past,...(kind==='stand'?[]:after.falls(to+1,q).filter(f=>f.on[0]>to))],
+    h:t=>t<to?clock[Math.max(0,t-zero)]:after.h(t),habit:t=>t<to?habits[Math.max(0,t-zero)]:after.habit(t),going:t=>after.going(t),
+    heading:t=>{if(t>=to)return final;const u=Math.max(0,t-zero),i=Math.floor(u);return turns[i]+(u-i)*(turns[i+1]-turns[i])},
+    pose(p,out,o=0){const i=Math.max(0,p-zero/KNOT);if(i<=last)for(let k=0;k<nd;k++)out[o+k]=control[i*nd+k];else after.pose(p,out,o)},
+    effort:row(efforts,3*nj,after.effort),force:row(forces,3*nc,after.force)}
   }
 
   // ---- ways to get there
@@ -244,7 +271,7 @@ const Steps=(()=>{
      }
      return out
     }
-    for(const i of lead)for(const k of counts||[2+far,3+far])add({name:say(i,k),lead:i,from:knot(1+(i-2)*N+b.roll.off[0]-15,Math.floor),to:knot(1+(i+k-1)*N+.5*N),
+    for(const i of lead)for(const k of counts||[2+far,3+far])add({name:say(i,k),lead:i,from:knot(1+(i-2)*N+b.roll.off[0]-9,Math.floor),to:knot(1+(i+k-1)*N+.5*N),
      falls:[stood(fall(i-2,b.roll)),stood(fall(i-1,b.roll)),...Array.from({length:k+3},(_,s)=>fall(i+s,b.roll))]});
     return out
    }
@@ -266,9 +293,11 @@ const Steps=(()=>{
   /* Solves every way to the end and takes the cheapest. tell hears about each. rough: a first guess of the middle one.
      team: answers that are kept, and others who share the work. heard(key) is an answer known already, tell(key, answer)
      passes one on, keep(key, begin) takes up work again that was dropped halfway. Whoever is alone solves the ways one
-     by one. The others solve those that are mine(i), then wait. */
-  function* choose(a,b,from,{turn=0,push=null,counts=null,leads=null,delay=.1,rough=false,tell=null,team=null,key=''}={}){
-   const all=ways(a,b,from,{turn,push,counts,leads}),job={a,b,turn,push,delay},name=i=>key+':'+i,solved=(i,w)=>{const begin=()=>bridge({...job,...w});return team?.keep?team.keep(name(i),begin):begin()};
+     by one. The others solve those that are mine(i), then wait. hint(job) has more to say to bridge() about a way, such as
+     a better first guess. react: answers in place of all this within milliseconds, see reflexes.js. */
+  function* choose(a,b,from,{turn=0,push=null,counts=null,leads=null,delay=.1,rough=false,tell=null,team=null,key='',hint=null,react=null}={}){
+   const all=ways(a,b,from,{turn,push,counts,leads}),job={a,b,turn,push,delay},name=i=>key+':'+i,solved=(i,w)=>{const begin=()=>bridge({...job,...w,...hint&&hint({...job,...w})});return team?.keep?team.keep(name(i),begin):begin()};
+   if(react&&!all.every((w,i)=>team?.heard(name(i))))return yield* react(a,b,from,{turn,push,delay,tell});
    if(rough&&(key[0]==='~'||!all.every((w,i)=>team?.heard(name(i))))){const w=all[all.length>>1];return {...yield* bridge({...job,...w,stages:[[30000,0]]}),name:w.name,lead:w.lead,tried:[]}}
    if(team?.mine)for(const [i,w] of all.entries())if(team.mine(i)&&!team.heard(name(i)))team.tell(name(i),(yield* solved(i,w)).answer);
    const tried=[];let best=null;
@@ -312,15 +341,15 @@ const Steps=(()=>{
    if(aim===s.aim&&!turn&&!shove)return still?{...s,still:s.still+(seconds??order.stand??0)}:halts?halt(s,m,until,order):{...s,until:seconds===undefined?knot(until+steps*N):later(m,until,seconds)};
    const said=(s.said[0]==='~'?'':guess(aim))+s.said+(still?'':'@'+until)+JSON.stringify([to,turn,shove]),a=m.after&&until-KNOT>m.to?m.after:!still&&m.kind==='stand'?{...m,speed:speedAt(m,until)}:m;
    const r=yield* choose(a,aim,still?0:until,{...options,key:said,turn:turn*rad,push:shove}),parts=[...s.parts,before(s)];
-   const now={parts,events:[...s.events,{part:parts.length,order:options.order,way:r.name,tried:r.tried}],aim,said:r.tried.length||said[0]==='~'?said:'~'+said};
+   const now={parts,events:[...s.events,{part:parts.length,order:options.order,way:r.name,tried:r.tried}],aim,said:r.tried.length&&!r.quick||said[0]==='~'?said:'~'+said};
    return halts?halt(now,r,r.from,order):{...now,m:r,at:r.from,until:seconds===undefined?knot(r.lead===undefined?until+steps*N:1+(r.lead+steps-1)*N+HALF):later(r,r.from,seconds),still:0}
   }
   const whole=s=>[...s.parts,rests(s.m)?before(s):[s.m,s.at,Math.max(s.until,s.m.to??0)]];
   /* From a recipe to a finished clip. Stops for breath every few milliseconds, so a page stays awake. show hears first
      about a rough version of everything, then about every better one. Each time it gets a function that makes the clip.
-     rough: that first version only. */
-  function* perform(recipe,{fps=60,gaits=null,show=null,rough=false,team=null}={}){
-   const {orders}=recipe,clip=(s,parts=whole(s))=>film(parts,s.events,{fps,recipe}).clip,ahead={gaits,rough:true,team:team&&{heard:team.heard}};
+     rough: that first version only. With react, see reflexes.js, the first version is a lawful one already. */
+  function* perform(recipe,{fps=60,gaits=null,show=null,rough=false,team=null,react=null}={}){
+   const {orders}=recipe,clip=(s,parts=whole(s))=>film(parts,s.events,{fps,recipe}).clip,ahead={gaits,react,rough:!react,team:team&&{heard:team.heard}};
    become({habits:recipe.habits});
    const rest=function*(s,from){let e=s;for(let i=from;i<orders.length;i++)e=yield* advance(e,orders[i],{...ahead,order:i+1});return e};
    if(show||rough){const s=yield* rest(yield* begin(orders[0],ahead),1);if(rough)return clip(s);show(()=>clip(s))}
@@ -369,7 +398,7 @@ const Steps=(()=>{
    return {q,ref,forces,clip}
   }
   become();
-  return {engine,moves,twin,sign,become,like,gait,placed,bridge,ways,choose,begin,advance,film,perform,run}
+  return {engine,moves,twin,sign,become,like,gait,placed,outline,bridge,brief,ways,choose,steadily,speedAt,rests,begin,advance,film,perform,run}
  }
 
  // ---- skills: a few plain settings in, orders out. Settings are [least, most, usual, grain].
@@ -436,9 +465,13 @@ const Steps=(()=>{
   const table=file.gaits.map((g,i)=>({...g,control:Float64Array.from(all.subarray(i*size,(i+1)*size),v=>v*file.scale)}));
   return (kind,speed)=>{
    const own=table.filter(g=>g.kind===kind);let i=0;while(i<own.length-2&&own[i+1].speed<speed)i++;
-   const a=own[i],b=own[i+1]||a,u=b===a?0:clamp((speed-a.speed)/(b.speed-a.speed),0,1),mix=(x,y)=>x+(y-x)*u;
-   return {step:mix(a.step,b.step),worth:mix(a.worth,b.worth),roll:u<.5?a.roll:b.roll,control:a.control.map((v,k)=>mix(v,b.control[k]))}
+   return between(own[i],own[i+1]||own[i],speed)
   }
+ }
+ // What a gait between two others begins with
+ function between(a,b,speed){
+  const u=b===a?0:clamp((speed-a.speed)/(b.speed-a.speed),0,1),mix=(x,y)=>x+(y-x)*u;
+  return {step:mix(a.step,b.step),worth:mix(a.worth,b.worth),roll:u<.5?a.roll:b.roll,control:a.control.map((v,k)=>mix(v,b.control[k]))}
  }
  // What was solved before, by the orders that led there. The oldest answers go first. And one piece of unfinished work.
  function memory(most=120){
@@ -464,6 +497,6 @@ const Steps=(()=>{
    if(!waiting)work()
   }
  }
- return {create,recipe,written,shoved,skills,gaits,memory,member,N,BLOCKS}
+ return {create,recipe,written,shoved,skills,gaits,between,memory,member,N,BLOCKS}
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Steps;

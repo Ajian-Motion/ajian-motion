@@ -35,7 +35,7 @@ def node(check):
 class Solver(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        names = ("slopes", "gaits", "twins", "memory", "dropped", "restless air", "restless floor", "restless off", "ways", "orders")
+        names = ("slopes", "gaits", "twins", "memory", "dropped", "restless air", "restless floor", "restless off", "turning", "interrupted", "ways", "orders")
         with ThreadPoolExecutor(min(6, os.cpu_count() or 1)) as pool:
             cls.found = dict(zip(names, pool.map(node, names)))
 
@@ -90,6 +90,20 @@ class Solver(unittest.TestCase):
                 self.assertLess(c["force"], 0.01)
         self.assertIn("stands after", self.found["restless air"]["way"])
         self.assertIn("foot first", self.found["restless floor"]["way"])
+
+    def test_turning(self):
+        for m in self.found["turning"]:
+            self.assertLess(m["jump"], 2 * m["calm"])
+            self.assertAlmostEqual(m["end"], 2, places=9)
+
+    def test_interrupted(self):
+        m = self.found["interrupted"]
+        self.assertAlmostEqual(m["whole"], 0.5, places=9)
+        self.assertGreater(m["rest"], 0.1)
+        for now, due in ((m["kept"], m["rest"]), (m["added"], m["rest"] + 0.3), (m["felt"], m["rest"])):
+            self.assertAlmostEqual(now, due, places=6)
+        self.assertIsNone(m["later"])
+        self.assertLess(max(m["force"]), 0.01)
 
     def test_ways(self):
         self.assertEqual(self.found["ways"]["most"], 4)
