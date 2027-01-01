@@ -12,11 +12,17 @@ async function main() {
   const Moves = require('./moves.js'), Steps = require('./steps.js')
   const walks = packet.recipe ? 'orders' in packet.recipe : packet.skill in Steps.skills, kit = walks ? Steps : Moves
   const recipe = packet.recipe ? kit.written(packet.recipe) : kit.recipe(packet.skill, packet.settings)
-  if (walks) return process.stdout.write(JSON.stringify(await journey(packet, recipe, read(3))))
+  if (walks) return process.stdout.write(JSON.stringify(packet.quick ? reflex(packet, recipe, read(3), read(4)) : await journey(packet, recipe, read(3))))
   const run = Moves.create(packet.body).perform(recipe, {fps: packet.fps, experts: Moves.experts(read(2))})
   let step
   while (!(step = run.next()).done);
   process.stdout.write(JSON.stringify(step.value.clip))
+}
+
+// Every order is answered by reflex, in a hundredth of a second instead of seconds.
+function reflex({body, fps}, recipe, gaits, file) {
+  const Steps = require('./steps.js'), kit = Steps.create(body), {react} = require('./reflexes.js').create(kit, file)
+  return kit.run(kit.perform(recipe, {fps, gaits: Steps.gaits(gaits), rough: true, react}))
 }
 
 // The ways the body could take are solved side by side. The answer is the same with any number of helpers.

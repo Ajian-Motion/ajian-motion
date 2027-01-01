@@ -50,6 +50,7 @@ def main():
     p.add_argument('--turn', type=float, help='Total turn in degrees, positive right and negative left')
     p.add_argument('--seed', type=int, help='Repeatable variation of a gait or a physics move, also overrides the seed of a route or a move file')
     p.add_argument('--set', nargs='+', action='extend', metavar='NAME=VALUE', help='Settings of a physics example, such as height=0.6 travel=-0.3 gravity=1.62 for a jump, or speed=1.1 steps=6 turn=90 for a walk')
+    p.add_argument('--quick', action='store_true', help='Let the body answer orders by reflex, in a fraction of a second. For examples 44-49 and move files with orders')
     p.add_argument('--seconds', type=float, help='Gait duration in seconds')
     p.add_argument('--vrm', type=Path, help='Experimental retarget to a user-owned VRM. Use a new .npz output.')
     p.add_argument('--avoidance', type=float, default=None, help='VRM skirt clearance gain from 0 to 1')
@@ -63,7 +64,7 @@ def main():
     if args.check:
         from movement.check import check
         if path and (path.suffix.lower()!='.json' or path.exists()):p.error('Choose an unused .json path for the measurements')
-        if any(v is not None for v in (args.keys,args.speed,args.seconds,args.turn,args.seed,args.route,args.vrm,args.avoidance,args.set)):p.error('--check takes only --out')
+        if any(v is not None for v in (args.keys,args.speed,args.seconds,args.turn,args.seed,args.route,args.vrm,args.avoidance,args.set)) or args.quick:p.error('--check takes only --out')
         found, text = check(args.check)
         print(text)
         if path:
@@ -87,6 +88,9 @@ def main():
         p.error('Seed applies only to gait examples, routes and physics moves')
     if args.set and (solver != 'physics' or args.move or 'move' in e):
         p.error('--set applies to the built-in physics skills. For a move file, edit the JSON.')
+    quick = '--quick applies to orders: examples 44-49 and move files that hold some'
+    if args.quick and solver != 'physics':
+        p.error(quick)
     if solver != 'poses' and args.keys is not None:
         p.error('Key count applies only to planted-foot reconstructions')
     if solver in ('gait', 'route'):
@@ -105,10 +109,14 @@ def main():
                 recipe = read(args.move or ROOT/e['move'])
                 if not isinstance(recipe, dict):
                     raise ValueError('A move file holds one object, with seconds and poses or with orders')
-                result = physics.move(recipe=recipe if args.seed is None else dict(recipe, seed=args.seed))
+                if args.quick and 'orders' not in recipe:
+                    raise ValueError(quick)
+                result = physics.move(recipe=recipe if args.seed is None else dict(recipe, seed=args.seed), quick=args.quick)
             else:
                 settings = dict(e['settings'], **physics.parse(args.set))
-                result = physics.move(e['skill'], settings if args.seed is None else dict(settings, seed=args.seed))
+                if args.quick and e['skill'] not in ('walk', 'run', 'shove'):
+                    raise ValueError(quick)
+                result = physics.move(e['skill'], settings if args.seed is None else dict(settings, seed=args.seed), quick=args.quick)
         except (ValueError, OSError) as exc:
             p.error(str(exc))
     elif solver == 'clip':

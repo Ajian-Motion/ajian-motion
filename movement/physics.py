@@ -125,11 +125,14 @@ def _body():
     return body_info()
 
 
-def move(skill=None, settings=None, recipe=None, fps=60):
-    """Solve one of the built-in skills, a recipe of key poses and floor times, or a list of orders, into a portable clip."""
-    packet = dict(mode="physics", fps=fps, body=_body(), skill=skill, settings=settings or {}, recipe=recipe)
+def move(skill=None, settings=None, recipe=None, fps=60, quick=False):
+    """Solve one of the built-in skills, a recipe of key poses and floor times, or a list of orders, into a portable clip.
+
+    quick: the body answers orders by reflex. That takes a fraction of a second and is nearly as good.
+    """
+    packet = dict(mode="physics", fps=fps, body=_body(), skill=skill, settings=settings or {}, recipe=recipe, quick=quick)
     done = subprocess.run(
-        [os.environ.get("AJIAN_NODE", "node"), str(ROOT / "runtime/render.js"), str(ROOT / "model/moves.json"), str(ROOT / "model/gaits.json")],
+        [os.environ.get("AJIAN_NODE", "node"), *(str(ROOT / f) for f in ("runtime/render.js", "model/moves.json", "model/gaits.json", "model/reflexes.json"))],
         input=json.dumps(packet, allow_nan=False).encode(),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
