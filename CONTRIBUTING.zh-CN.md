@@ -14,6 +14,18 @@
 
 欢迎使用中文、英文或日文交流。只提交有权按对应许可分享的内容。请勿附带人物模型、道具包、内嵌人物的网页、私有动作库、凭据或完整体验包。详见[许可范围](NOTICE.md)。
 
+## 在发布前一起评审
+
+先查看[现有问题](https://github.com/Ajian-Motion/ajian-motion/issues)和[进行中的 PR](https://github.com/Ajian-Motion/ajian-motion/pulls)。已有相关改动时，可以直接在原讨论里补充测试用例。小修复可以直接提 PR。较大的改动建议先开草稿 PR，方便大家尽早讨论。
+
+把修复、相关测试和说明放在一起，写明动作编号、复现命令和需要观察的时间点。例如，在仓库根目录只生成一个下楼动作。
+
+```sh
+python motion.py --preset stairFlow/ArmDownFree --out local/stair-review.json
+```
+
+在播放器中打开生成的 JSON。保留无关导出文件。发布时如需重建整个动作库，请把生成文件拆到单独的提交或 PR，并附构建命令。GitHub 默认折叠标记为自动生成的文件，需要时可展开检查。
+
 ---
 
 [Ajian Motion](README.zh-CN.md)

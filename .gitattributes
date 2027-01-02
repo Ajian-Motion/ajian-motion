@@ -4,3 +4,12 @@
 *.json -text
 *.html -text
 *.npy binary
+
+# Reproducible exports. Keep recipe, source, model and license diffs visible.
+/Motions/JSON/**/*.json linguist-generated=true
+/Motions/BVH/**/*.bvh linguist-generated=true
+/Motions/index.csv linguist-generated=true
+/Motions/index.html linguist-generated=true
+/gallery/data.js linguist-generated=true
+/gallery/poses*.webp linguist-generated=true
+/index.html linguist-generated=true
