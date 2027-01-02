@@ -1,0 +1,38 @@
+title: "[Motion Pack] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One post per pack. Edit this post when the pack changes so votes and comments stay together.
+        [See a three-motion example](https://github.com/Ajian-Motion/ajian-motion/discussions/19).
+        English, 简体中文 and 日本語 are welcome.
+  - type: textarea
+    id: contents
+    attributes:
+      label: What's in the pack?
+      description: Include the number of clips, target rig and tested version.
+      placeholder: Three stair clips. Ajian Motion 6.5.1, 51 joints, JSON and BVH.
+    validations:
+      required: true
+  - type: textarea
+    id: preview
+    attributes:
+      label: Preview
+      description: Share one short clip, image or link showing the pack in motion.
+    validations:
+      required: true
+  - type: input
+    id: download
+    attributes:
+      label: Download link
+      description: Share a direct link to the motion files. Leave out executables, character files and full kits.
+      placeholder: https://example.com/stairs.zip
+    validations:
+      required: true
+  - type: textarea
+    id: terms
+    attributes:
+      label: Credits and license
+      description: Name the creators and explain how others may use the motions. Share only files you have permission to distribute.
+    validations:
+      required: true
