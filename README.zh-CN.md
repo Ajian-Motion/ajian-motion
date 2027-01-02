@@ -4,6 +4,8 @@
 
 **[在线预览 500 个动作，单独下载 BVH 或 JSON](https://ajian-motion.github.io/ajian-motion/gallery/)**
 
+[**社区动作包**](https://github.com/Ajian-Motion/ajian-motion/discussions/categories/show-and-tell) · 整包分享、下载和投票。使用前请查看投稿者标明的许可。
+
 **6.5.1** · [完整包](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Full-Kit.zip) · [只下载 500 条动画](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Animations.zip) · [源码与动作库](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Source.zip)
 
 完整包内含预览用的阿笺 AC02，适用[独立人物协议](licenses/AJIAN-CHARACTER.zh-CN.md)。生成器使用随包提供的参数在本地运行，无需原始训练数据。发布包不含原始训练数据。
