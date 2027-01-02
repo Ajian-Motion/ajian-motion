@@ -14,6 +14,18 @@ Open an issue with the version, operating system, browser or Python and Node ver
 
 English, Chinese and Japanese reports are welcome. Only contribute material you may share under the project’s terms. Never attach Ajian model or prop files, embedded viewers, private animation libraries, credentials or the full kit. The [license map](NOTICE.md) describes the boundaries.
 
+## Review a change before release
+
+Check [open issues](https://github.com/Ajian-Motion/ajian-motion/issues) and [pull requests](https://github.com/Ajian-Motion/ajian-motion/pulls) for related work. If someone is already working on it, share your test case there. Small fixes can go straight to a PR. For a bigger change, open a draft while the approach is still easy to discuss.
+
+Keep the fix, its tests and related documentation together. Give reviewers the affected preset ID, command and a timestamp. For example, try one stair motion from the repository root.
+
+```sh
+python motion.py --preset stairFlow/ArmDownFree --out local/stair-review.json
+```
+
+Open the JSON in the viewer. Leave unrelated exports alone. If a release needs a library rebuild, put generated files in a separate commit or PR with the build command. GitHub collapses generated diffs by default. You can expand them to inspect the output.
+
 ---
 
 [Ajian Motion](README.md)
