@@ -18,6 +18,7 @@ def balanced(mode,config,net=None):
     elif mode in ('StairAngle','StairTurn'):
         corner=mode=='StairAngle'
         q=StairCorner(**cfg) if corner else ThroughReturn(**cfg)
+        q.forefoot_depth = .07  # Metres from the leading edge of each uphill tread.
         q.entry=EntryTuning(enter=.965*link,span=1.041,lift=.255*link)
         x,a=(cross_stairs if corner else uneven)(q,True)
     else:raise ValueError('Unknown stair course')

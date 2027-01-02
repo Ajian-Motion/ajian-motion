@@ -4,6 +4,7 @@ path on a single clock including approach, last riser and platform turn.
 from phase12 import *
 from dataclasses import replace
 from kin12 import EY,EZ,smoother
+from kin12 import rig as _rig
 from steer12 import learned_turn
 from step_model12 import steps,period,evaluate,decode,point
 from surface12 import toe_patches
@@ -422,6 +423,109 @@ def guard_shin(a,r,j,s,high,low,side,spread,ray):
     spread=spread+a.shift(amount,-.009)*.57/length(L[j+2])
     return side,spread
 
+
+# Match the ball marker in movement.rig.sole on the portable skeleton.
+_LEFT_TOES = ids[_rig['names'].index('leftToes')]
+_RIGHT_TOES = ids[_rig['names'].index('rightToes')]
+_BALL_HEIGHT_M = 0.002
+_BALL_FORWARD_FROM_TOES_M = 0.012
+
+# Running ascent targets. Positive pitch raises the heel.
+_STANCE_WIDTH_M = 0.21
+_TOE_OUT_DEG = 6
+_PLANTED_PITCH_DEG = 1
+_LANDING_PITCH_DELTA_DEG = -4
+_PUSH_PITCH_DELTA_DEG = 51
+_LANDING_TOE_DEG = -14
+_PUSH_TOE_DEG = 48
+
+_PELVIS_FORWARD_BIAS_M = 0.02
+_PELVIS_LOWERING_M = 0.022
+_PELVIS_DIP_AMPLITUDE_M = 0.010
+_PELVIS_SWAY_AMPLITUDE_M = 0.016
+
+
+def ball_offset(foot):
+    """World displacement from the ankle to the ball marker used by motion checks."""
+    toe_id = _LEFT_TOES if foot['s'] < 0 else _RIGHT_TOES
+    joint = mv(xyz(foot['p']), L[toe_id])
+    pad = mv(xyz(foot['toe']), [0, _BALL_HEIGHT_M - T[toe_id, 1], _BALL_FORWARD_FROM_TOES_M])
+    return mv(ry(foot['yaw']), joint + pad)
+
+
+def _contact_weight(phase, *, engage, release):
+    """Blend in over the first interval, hold at one, then blend out over the second."""
+    return smoother(phase, *engage) * (1 - smoother(phase, *release))
+
+
+def plant_forefoot(run, foot, top, depth, setback):
+    """Phase zero is this foot's scheduled pass. One unit spans consecutive
+    passes of opposite feet, even when the time between them varies.
+    """
+    plan = run.schedule
+    side = foot['s']
+    mid, swing = indices(run, side)
+    # The nearest pass of this foot lies one pass either side of mid-swing.
+    index = mid + np.where(swing < 0, -1, 1)
+    step = plan['k'][index]
+    phase = run.passClock - step
+    uphill = (step > 0) & (step < top)
+
+    # Widen the swing first. Lock forward travel before the ball touches
+    # the tread and retain that lock as the foot starts to lift.
+    reach = uphill * _contact_weight(phase, engage=(-0.90, -0.35), release=(0.19, 0.87))
+    lock = uphill * _contact_weight(phase, engage=(-0.72, -0.41), release=(0.22, 0.58))
+    load = uphill * _contact_weight(phase, engage=(-0.61, -0.32), release=(0.10, 0.38))
+    height = plan['y'][index]
+    edge = (np.rint(height / run.p.rise) - 1) * run.p.tread
+    pivot = V(side * _STANCE_WIDTH_M / 2, height - run.groundY, edge + depth)
+    ball = foot['ank'] + ball_offset(foot)
+    ball[:, 2] -= setback * reach
+    ball = mix(ball, pivot, V(reach, load, lock))
+
+    # Flatten the toes on landing, then let the heel lead the toe roll.
+    landing = 1 - smoother(phase, -0.32, -0.08)
+    heel_lift = ease(phase, -0.11, 0.45)
+    toe_roll = smoother(phase, 0.28, 0.62)
+    pitch = RAD * (_PLANTED_PITCH_DEG + _LANDING_PITCH_DELTA_DEG * landing
+                   + _PUSH_PITCH_DELTA_DEG * heel_lift)
+    toe = RAD * (_LANDING_TOE_DEG * landing + _PUSH_TOE_DEG * toe_roll)
+    foot['yaw'] = mix(foot['yaw'], side * _TOE_OUT_DEG * RAD, reach)
+    foot['p'] = mix(foot['p'], pitch, reach)
+    foot['toe'] = mix(foot['toe'], toe, reach)
+    foot['ank'] = ball - ball_offset(foot)
+
+
+def uphill_contacts(run, feet):
+    """Carry the torso over the running contacts before solving leg reach."""
+    request = getattr(run, 'request', None)
+    depth = getattr(request, 'forefoot_depth', None)
+    if depth is None or run.p.skip != 2 or run.p.rise <= 0:
+        return
+
+    # The uppermost support belongs to the turn, including on odd flights.
+    top = (request.highest + 1) // 2
+    clock = run.passClock
+    # Blend from the approach into the climb. End the dip one pass before
+    # the turn, while the horizontal shift eases out over the landing.
+    climb = _contact_weight(clock, engage=(-0.6, 1.3), release=(top - 1.75, top + 0.25))
+    load = climb * (1 - smoother(clock, top - 2, top - 1))
+    first_side = run.schedule['foot'][-run.schedule['k'][0]]
+
+    # The neutral ball is 116 mm ahead of the ankle, which stair_plan places
+    # 55 mm behind the tread centre. Use the rounded offset for the setback.
+    neutral_ball_lead_m = 0.06
+    setback = run.p.tread / 2 + neutral_ball_lead_m - depth
+    run.root[:, 2] -= climb * (setback - _PELVIS_FORWARD_BIAS_M)
+
+    # Dip on every pass and alternate the lateral shift with the support foot.
+    dip = _PELVIS_DIP_AMPLITUDE_M * np.cos(2 * PI * clock)
+    run.root[:, 1] -= load * (_PELVIS_LOWERING_M + dip)
+    run.root[:, 0] += _PELVIS_SWAY_AMPLITUDE_M * climb * first_side * np.cos(PI * clock)
+    for foot in feet:
+        plant_forefoot(run, foot, top, depth, setback)
+
+
 def stair_legs(a,feet):
     n=len(a.t);t=a.t
     r={0:np.broadcast_to(ID,(n,3,3)),1:straight_hip(a)}
@@ -434,6 +538,7 @@ def stair_legs(a,feet):
     dist=a.y_info['desired']-a.y_info['top']
     a.y_info['desired']-=.83*envelope(dist+.008,a.dt,.122)
     joint_solve(a,feet,r[1])
+    uphill_contacts(a, feet)
     a.root[:,1]+=a.groundY
     for f in feet:
         f['ank'][:,1]+=a.groundY
