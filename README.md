@@ -4,6 +4,8 @@
 
 **[Preview 500 motions in 3D and download individual BVH or JSON files](https://ajian-motion.github.io/ajian-motion/gallery/)**
 
+[**Community Motion Packs**](https://github.com/Ajian-Motion/ajian-motion/discussions/categories/show-and-tell) · Share or download a set of animations and vote for the whole pack. Check each creator’s license before use.
+
 **6.5.1** · [Full Kit](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Full-Kit.zip) · [500 animations only](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Animations.zip) · [Source + motion library](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Source.zip)
 
 The Full Kit includes Ajian AC02 for preview under [separate character terms](licenses/AJIAN-CHARACTER.md). The generator runs locally with the included parameters. You do not need the original training data, which is not distributed with the generator.

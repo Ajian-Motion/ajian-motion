@@ -4,6 +4,8 @@
 
 **[500 本のモーションを 3D でプレビューし、BVH または JSON を個別にダウンロード](https://ajian-motion.github.io/ajian-motion/gallery/)**
 
+[**コミュニティのモーション集**](https://github.com/Ajian-Motion/ajian-motion/discussions/categories/show-and-tell) · パック単位で共有、ダウンロード、投票ができます。利用前に投稿者のライセンスをご確認ください。
+
 **6.5.1** · [フルキット](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Full-Kit.zip) · [モーション500本のみ](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Animations.zip) · [ソースとモーション集](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Source.zip)
 
 フルキットのプレビュー用キャラクター Ajian AC02 には[専用の利用規約](licenses/AJIAN-CHARACTER.ja.md)が適用されます。ジェネレーターは同梱のパラメータでローカル動作します。元の学習データは不要で、配布物にも含まれません。
