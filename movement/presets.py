@@ -8,7 +8,9 @@ from .format import ROOT, read
 LIBRARY = ROOT / 'skills65'
 
 def catalog():
-    return read(LIBRARY/'presets.json')
+    entries = read(LIBRARY/'presets.json')
+    aliases = read(LIBRARY/'compatibility.json')
+    return entries | {key: info['recipe'] for key,info in aliases.items()}
 
 def search(args, parser):
     recipes = catalog()
@@ -23,6 +25,8 @@ def search(args, parser):
     for row in index:
         fields = [row[field] for field in ('key','mode','name','title','en','ja','group')]
         fields.extend(row['family'].values())
+        if row.get('section') == 'npc':
+            fields.append('NPC daily life 日常 暮らし')
         fields.append(str(row['featured'] or ''))
         if all(term in ' '.join(fields).casefold() for term in needle.split()):
             print(row['key'].ljust(34),row['mode'].ljust(18),row['en'],row['name'])

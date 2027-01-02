@@ -3,3 +3,4 @@
 *.bvh -text
 *.json -text
 *.html -text
+*.npy binary

@@ -1,6 +1,6 @@
 # 6.5 controls
 
-See [the preset guide](../../../../docs/PRESETS.md) for numbers 36–65 and the 200 parametric recipes.
+See [the preset guide](../../../../docs/PRESETS.md) for numbers 36–65 and the 500 motion recipes.
 
 # Local animation controls
 

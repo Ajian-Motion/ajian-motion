@@ -2,7 +2,11 @@
 
 # Ajian Motion
 
-**[200 種類のモーションを 3D でプレビューし、BVH または JSON を個別にダウンロード](https://ajian-motion.github.io/ajian-motion/gallery/)**
+**[500 本のモーションを 3D でプレビューし、BVH または JSON を個別にダウンロード](https://ajian-motion.github.io/ajian-motion/gallery/)**
+
+**6.5.1** · [フルキット](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Full-Kit.zip) · [モーション500本のみ](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Animations.zip) · [ソースとモーション集](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Source.zip)
+
+フルキットのプレビュー用キャラクター Ajian AC02 には[専用の利用規約](licenses/AJIAN-CHARACTER.ja.md)が適用されます。ジェネレーターは同梱のパラメータでローカル動作します。元の学習データは不要で、配布物にも含まれません。
 
 制作 [@ycwdjb599-hub](https://github.com/ycwdjb599-hub)（TY）❤️
 
@@ -16,13 +20,19 @@ https://github.com/Ajian-Motion/ajian-motion の main ブランチ、または�
 
 生成したモーションは、**自分で作ったキャラクター**を含め、互換性のある人型リグを持つキャラクターにリターゲットできます。
 
-## 6.5 · 全身モーション生成と 200 本のアニメーション
+## GitHub 1,000スター記念モーション集
+
+GitHubでの1,000スターをありがとうございます！前回公開した189本と新たに収録した311本を合わせた500本です。統合した旧版11本も元のIDでコマンドから呼び出せます。「NPCの日常」には、包装、読書、ハトの餌やり、洗濯干し、果物の収穫など180本を収録しました。
+
+[今回追加した311本を見る](https://ajian-motion.github.io/ajian-motion/gallery/?set=new#basketball/LeftCorner)  ·  [NPCの日常動作180本を連続再生](https://ajian-motion.github.io/ajian-motion/gallery/?set=npc&play=tour#shop/WrapGift)
+
+## 6.5 · 全身モーション生成と 500 本のアニメーション
 
 階段ダッシュ、折り返し、跳び越しを試してください。用意されたモーションをそのまま使うことも、設定を変更して新しい動きを作ることもできます。
 
-ソース版は index.html、フルキットは Start.html を開きます。厳選した 48 本を確認できます。**200 プリセット** で Motions/JSON を選ぶと、ページを閉じるまで全件をプレビューできます。**Motions/index.html** から直接ファイルを探せます。
+ソース版は index.html、フルキットは Start.html を開きます。厳選した 48 本を確認できます。**500 プリセット** で Motions/JSON を選ぶと、ページを閉じるまで全件をプレビューできます。**Motions/index.html** から直接ファイルを探せます。
 
-異なる身体軌道が 200 本あり、それぞれ JSON と BVH で収録されています。新規の 30 本はこの中に含まれます。36 番は階段、37 番は折り返し、38 番は跳び越し、65 番はパルクールです。JSON は小道具の軌道に対応し、BVH は身体のみで単位は cm です。
+異なる身体軌道が 500 本あり、それぞれ JSON と BVH で収録されています。トップ画面の全身動作 30 本はこの中に含まれます。36 番は階段、37 番は折り返し、38 番は跳び越し、65 番はパルクールです。JSON は小道具の軌道に対応し、BVH は身体のみで単位は cm です。
 
 [6.5 · ZIP](https://github.com/Ajian-Motion/ajian-motion/archive/refs/heads/main.zip)  ·  [JSON + BVH](https://github.com/Ajian-Motion/ajian-motion/tree/main/Motions)  ·  [プリセットガイド](docs/PRESETS.ja.md)
 

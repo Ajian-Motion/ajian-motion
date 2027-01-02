@@ -2,7 +2,11 @@
 
 # Ajian Motion
 
-**[在线预览 200 个动作，单独下载 BVH 或 JSON](https://ajian-motion.github.io/ajian-motion/gallery/)**
+**[在线预览 500 个动作，单独下载 BVH 或 JSON](https://ajian-motion.github.io/ajian-motion/gallery/)**
+
+**6.5.1** · [完整包](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Full-Kit.zip) · [只下载 500 条动画](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Animations.zip) · [源码与动作库](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Source.zip)
+
+完整包内含预览用的阿笺 AC02，适用[独立人物协议](licenses/AJIAN-CHARACTER.zh-CN.md)。生成器使用随包提供的参数在本地运行，无需原始训练数据。发布包不含原始训练数据。
 
 作者 [@ycwdjb599-hub](https://github.com/ycwdjb599-hub)（TY）❤️
 
@@ -16,13 +20,19 @@
 
 生成的动画可以通过重定向用在任何骨骼兼容的人形角色上，**包括你自己创作的角色**。
 
-## 6.5 · 全身动作生成与 200 条现成动画
+## 千星纪念动作集
+
+感谢大家在 GitHub 上给项目点亮 1,000 颗星！本次收录 500 条动作，其中 189 条来自上一版公开库，311 条为首次收录。合并的 11 个旧版本仍能通过原编号调用。其中 180 条可以在「NPC 日常」里找到，包含包礼盒、翻书、喂鸽子、晾衣和采果等场景。
+
+[只看这次新增的 311 条](https://ajian-motion.github.io/ajian-motion/gallery/?set=new#basketball/LeftCorner)  ·  [连播 180 条 NPC 日常动作](https://ajian-motion.github.io/ajian-motion/gallery/?set=npc&play=tour#shop/WrapGift)
+
+## 6.5 · 全身动作生成与 500 条现成动画
 
 试试冲上楼梯、急停折返或翻越围栏。可以直接使用完成的动作，也可以改参数生成自己的版本。
 
-源码版打开 index.html，完整包打开 Start.html。首页有 48 个精选示例。点 **200 预设**，选择一次 Motions/JSON 目录，即可在本次会话中逐条预览。打开 **Motions/index.html** 可直接找文件。
+源码版打开 index.html，完整包打开 Start.html。首页有 48 个精选示例。点 **500 预设**，选择一次 Motions/JSON 目录，即可在本次会话中逐条预览。打开 **Motions/index.html** 可直接找文件。
 
-动作库共 200 条不同的身体轨迹，每条有 JSON 和 BVH 两种格式。新增的 30 个首页示例已包含在内。建议先看 36 号楼梯、37 号冲刺折返、38 号翻越和 65 号连续跑酷。JSON 保留已有的道具轨迹，BVH 只含骨骼，单位为厘米。
+动作库共 500 条不同的身体轨迹，每条有 JSON 和 BVH 两种格式。首页的 30 个全身动作示例已包含在内。建议先看 36 号楼梯、37 号冲刺折返、38 号翻越和 65 号连续跑酷。JSON 保留已有的道具轨迹，BVH 只含骨骼，单位为厘米。
 
 [6.5 · ZIP](https://github.com/Ajian-Motion/ajian-motion/archive/refs/heads/main.zip)  ·  [JSON + BVH](https://github.com/Ajian-Motion/ajian-motion/tree/main/Motions)  ·  [动作预设指南](docs/PRESETS.zh-CN.md)
 

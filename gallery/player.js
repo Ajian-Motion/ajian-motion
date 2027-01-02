@@ -193,7 +193,7 @@
     setView(key='angle'){
       this.auto=key==='angle';
       this.angle=({side:Math.PI/2,front:0,back:Math.PI,angle:this.preferred??1.09})[key]??1.09;
-      this.elev=.17;this.render(this.time)
+      this.elev=this.auto?(this.defaultElev??.17):.17;this.render(this.time)
     }
     async load(item) {
       this.abort?.abort();const ctl=this.abort=new AbortController();
@@ -217,8 +217,18 @@
         }
         return sum/w;
       });
-      this.preferred=item.id.startsWith('climb/')?1.94:1.09;
-      if(this.auto)this.angle=this.preferred;
+      this.aquatic=item.group==='aquatic';
+      this.extraWidth=/^(ride|timber|frame|work)\//.test(item.id);
+      this.globe=item.id==='juggle/Globe';
+      const subject=item.id.split('/')[1];
+      this.neighborhood=['daily','home','town','shop','garden','craft','stage'].includes(item.group);
+      const profiles={PaintSky:[2.34,.29],FlyKite:[1.27,.15],PostLetter:[1.34,.24],ClearMirror:[2.53,.29],HangShirt:[2.36,.28],BakeTray:[2.30,.42],VacuumSeat:[2.01,.39],SwapCell:[2.18,.78],RinsePlate:[-1.22,.5],InspectLeaf:[.95,.35],BindNotebook:[1.78,.58],ShopWindow:[2.35,.19],HedgeShears:[1.42,.21],AppleReach:[1.51,.31],HiveFrame:[.84,.31],Curtains:[2.63,.22],SewingHoop:[2.39,.53],WindChime:[-.41,.20],WrapGift:[1.01,.58],PourOver:[.51,.48],AbacusSale:[1.92,.60],WeighFruit:[.88,.46],DinnerReveal:[.95,.26],ShakeDrink:[.52,.20],CrepeFlip:[-.62,.30],Headset:[.67,.21],SpinTop:[1.04,.52],BuildArch:[-.92,.44],KnightMove:[1.2,.58],CanalWatch:[1.79,.51],BenchWait:[.56,.14],ShareUmbrella:[-.47,.17],FeedPigeons:[1.23,.37],BlowBubbles:[1.11,.24],ThankfulBow:[.62,.13],CatchTheWind:[-.41,.24],PaperGlider:[1.17,.19],TurnPage:[1.92,.42],ShelfSearch:[2.27,.31],CradleBooks:[.68,.28],Broadsheet:[.49,.21],StudyScroll:[1.05,.27],DozeOff:[1.13,.26],Autograph:[2.15,.6],BoardGraph:[2.53,.23],InkSeal:[1.19,.45],PinNotice:[2.53,.30],SortTabs:[1.58,.41],Keyboard:[2.18,.51],DragMouse:[2.3,.44],Laptop:[1.93,.39],DeskCall:[-.93,.31],CopyPage:[1.63,.37],PullScreen:[2.27,.31],SelfPortrait:[-.83,.20],LowShot:[.7,.28],TripodPan:[-.88,.26],InstantPrint:[.60,.36],ShoulderCam:[.92,.18],PotThrow:[1.0,.36],Keys:[2.17,.4],Shuttle:[1.95,.36],Accordion:[.49,.20],Strum:[.29,.13],Puppet:[.33,.2],LetterPress:[1.17,.45],SpinDrop:[.39,.17]};
+      this.landscape=['FlyKite','ShareUmbrella','WindChime','PullScreen','Curtains','FeedPigeons','AppleReach','FitBulb','HangShirt','RollShade','PaperGlider','ThrowBouquet','Baton','Banner','Diabolo','TopHat','Arabesque','Cymbals','Gong'].includes(subject);
+      this.cardHeight=subject==='FlyKite'?1.26:this.landscape ? .99:.825;
+      this.kite=subject==='FlyKite';
+      this.defaultElev=this.neighborhood?(profiles[subject]?.[1]??.215):.17;
+      this.preferred=this.neighborhood?(profiles[subject]?.[0]??.84):this.aquatic?1.32:item.id==='work/Mix136Q07MainC'?2.41:item.id.startsWith('climb/')?1.94:1.09;
+      if(this.auto){this.angle=this.preferred;this.elev=this.defaultElev;}
       await this.startup;
       if(ctl.signal.aborted)throw new DOMException('Changed clip','AbortError');
       this.actor?.set(clip);
@@ -237,8 +247,8 @@
       const highest=Math.max(...rig.ids.map(j=>p[j][1]+(j===5?.18:.046)));
       const lowest=Math.min(...rig.ids.map(j=>p[j][1]-.046));
       const current=Math.min(lowest+.97,Math.max(highest-.95,base-.077));
-      const focus=[p[1][0],current,p[1][2]];
-      const scale=Math.min(h/2.08,w/1.94);
+      const focus=[p[1][0],(this.neighborhood ? this.cardHeight : current)-(this.globe ? .24 : 0),p[1][2]+(this.neighborhood ? .085:0)];
+      const scale=Math.min(h/(this.kite?3.26:this.globe?2.89:this.landscape?2.43:2.08),w/(this.aquatic?2.59:this.extraWidth?2.78:1.94));
       const sx=2*scale/w, sy=2*scale/h;
       const show=this.mode==='ajian'&&this.actor;
       this.draw(skeleton(p,q,focus,!show),[x,y,z],sx,sy,focus,this.scene?this.clip.props:null,u);

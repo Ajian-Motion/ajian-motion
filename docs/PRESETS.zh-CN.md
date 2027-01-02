@@ -1,12 +1,43 @@
 [English](PRESETS.md) · [简体中文](PRESETS.zh-CN.md) · [日本語](PRESETS.ja.md)
 
-# 全身动作生成与 200 条现成动画
+# 全身动作生成与 500 条现成动画
 
 试试冲上楼梯、急停折返或翻越围栏。可以直接使用完成的动作，也可以改参数生成自己的版本。
 
-源码版打开 index.html，完整包打开 Start.html。首页有 48 个精选示例。点 **200 预设**，选择一次 Motions/JSON 目录，即可在本次会话中逐条预览。打开 **Motions/index.html** 可直接找文件。
+源码版打开 index.html，完整包打开 Start.html。首页有 48 个精选示例。点 **500 预设**，选择一次 Motions/JSON 目录，即可在本次会话中逐条预览。打开 **Motions/index.html** 可直接找文件。
 
-动作库共 200 条不同的身体轨迹，每条有 JSON 和 BVH 两种格式。新增的 30 个首页示例已包含在内。建议先看 36 号楼梯、37 号冲刺折返、38 号翻越和 65 号连续跑酷。JSON 保留已有的道具轨迹，BVH 只含骨骼，单位为厘米。
+动作库共 500 条不同的身体轨迹，每条有 JSON 和 BVH 两种格式。首页的 30 个全身动作示例已包含在内。建议先看 36 号楼梯、37 号冲刺折返、38 号翻越和 65 号连续跑酷。JSON 保留已有的道具轨迹，BVH 只含骨骼，单位为厘米。
+
+## 千星纪念动作集
+
+感谢大家在 GitHub 上给项目点亮 1,000 颗星！本次收录 500 条动作，其中 189 条来自上一版公开库，311 条为首次收录。合并的 11 个旧版本仍能通过原编号调用。其中 180 条可以在「NPC 日常」里找到，包含包礼盒、翻书、喂鸽子、晾衣和采果等场景。
+
+### 推荐入口
+
+- 折好衬纸，合上礼盒扣紧缎带 · `shop/WrapGift`
+- 在广场撒谷粒喂鸽子 · `town/FeedPigeons`
+- 托书翻页 · `daily/TurnPage`
+- 用衣夹晾好衬衫再抚平下摆 · `house/HangShirt`
+- 伸手摘下高枝苹果放入果筐 · `garden/AppleReach`
+- 压合装订环，把散页订成笔记本 · `market/BindNotebook`
+- 拉开窗帘望向窗外 · `home/Curtains`
+- 左手控球加速入弯 · `basketball/LeftCorner`
+- 离座加速、滑行制动后回座 · `ride/Journey`
+- 起游、下潜、上浮与停游 · `aquatic/Voyage`
+- 双臂上摆纵跳 · `jump/ReachJump`
+
+先用 `--show` 看参数。`params` 为空的预设按原编排重建，直接用 `--preset`。想调整骑行踏频，可以给 `ride/SeatedPedal` 加上 `--set rpm=76`。
+
+```sh
+python motion.py --find npc
+python motion.py --show shop/WrapGift
+python motion.py --preset shop/WrapGift --set tempo=1.12 --out local/gift.json
+python motion.py --preset daily/TurnPage --out local/page.bvh
+python motion.py --show ride/SeatedPedal
+python motion.py --preset ride/SeatedPedal --set rpm=76 --out local/ride-76.json
+```
+
+随包提供预设需要的推理权重，离线生成无需成品动画和训练语料。阿笺 AC02 的使用条件见独立的人物协议。
 
 ## 复制给 Codex
 
@@ -26,7 +57,7 @@ python motion.py --example vault-dash --out local/vault.json
 python motion.py --example push-door --out local/door.json
 ```
 
-用 --show 查看预设。提箱、提桶、地面搬箱和地面取物仅提供生成功能，未加入 200 条现成动画。用 --describe 加 suitcase、bucket、crate 或 pickup 查看输入，再用 --generate 生成。weight 是箱重与体重的比值，fill 是 0 到 1 的装水比例，side 取 1 表示右手、-1 表示左手。负重由使用者指定，站位估计结合伸手和支撑约束决定动作。更换骨架后请核对接触位置。
+用 --show 查看预设。提箱、提桶、地面搬箱和地面取物仅提供生成功能，未加入 500 条现成动画。用 --describe 加 suitcase、bucket、crate 或 pickup 查看输入，再用 --generate 生成。weight 是箱重与体重的比值，fill 是 0 到 1 的装水比例，side 取 1 表示右手、-1 表示左手。负重由使用者指定，站位估计结合伸手和支撑约束决定动作。更换骨架后请核对接触位置。
 
 ## 动作预设指南
 

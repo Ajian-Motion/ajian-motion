@@ -92,12 +92,13 @@ const Geometry = (() => {
     return stream
    })
   }
-  function assembly(parts,center,q){
+  function assembly(parts,center,q,dims){
+   const stretch=v=>v.map((x,i)=>dims[i]*x);
    for(const p of parts){
     const a=p.turn||0,c=Math.cos(a),s=Math.sin(a);
     const m=p.rot||[c,0,s,0,1,0,-s,0,c];
-    const basis=[0,1,2].map(i=>rotate(q,[m[i],m[i+3],m[i+6]]));
-    const xyz=add(center,rotate(q,p.c));
+    const basis=[0,1,2].map(i=>rotate(q,stretch([m[i],m[i+3],m[i+6]])));
+    const xyz=add(center,rotate(q,stretch(p.c)));
     const profile=p.profile?.length>1;
     solid(profile?lathe(p):box,xyz,basis,profile?[1,1,1]:p.size.map(d=>Math.max(.0001,d/2)),p.rgb)
    }
@@ -106,9 +107,10 @@ function prop({shape,xyz_xyzw,parameter,parts,scale,grid},t){
    const a=sample(xyz_xyzw,t),q=unit(a.slice(3)),center=a.slice(0,3);
    const at=(m,p,sz,c)=>draw(m,add(center,rotate(q,p)),q,sz,c);
    if(shape==='assembly'){
-    if(scale&&sample(scale,t)[0]<.5)return;
+    const dims=scale?sample(scale,t):[1,1,1];
+    if(dims.some(x=>x<.0001))return;
     if(parts.length===2 && parts[0].size[0]>5 && parts[0].c[1]<0)return;
-    assembly(parts,center,q);return
+    assembly(parts,center,q,dims);return
    }
    if(shape==='relief'){
     solid(relief(grid),[0,0,0],axes,[1,1,1],[.63,.77,.57]);return

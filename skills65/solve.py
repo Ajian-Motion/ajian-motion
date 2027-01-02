@@ -5,6 +5,8 @@ import numpy as np
 
 HOME = Path(__file__).resolve().parent
 CATALOG = json.loads((HOME / 'presets.json').read_text(encoding='utf8'))
+COMPAT = json.loads((HOME / 'compatibility.json').read_text(encoding='utf8'))
+CATALOG.update({k:v['recipe'] for k,v in COMPAT.items()})
 INPUTS = json.loads((HOME / 'inputs.json').read_text(encoding='utf8'))
 # Controller defaults are not precomputed clips. Only materialize a request
 # after the user asks for a named generator.
@@ -95,6 +97,14 @@ def as_json(value):
     raise TypeError(type(value).__name__)
 
 def clip(key, changes):
+    record = CATALOG.get(key)
+    if record and 'program' in record:
+        folder = str(HOME/'gift')
+        if folder not in sys.path:
+            sys.path.insert(0,folder)
+        from launch import run
+        opts = parameters(key, changes)
+        return run(key,record,opts)
     x,props,events,scene,fps,cfg = sequence(key,changes)
     shapes = {obj['name']:obj.get('blocks',[]) for obj in scene.get('objects',[])}
     objects = {}

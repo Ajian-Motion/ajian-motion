@@ -1,6 +1,6 @@
 ---
 name: ajian-motion
-description: Generate, adapt and preview procedural humanoid motion with Ajian Motion 6.5. Use for gesture recipes, turns and changes of speed, timed pose reconstruction, 200 motion presets including stairs, turning and tool use, 48 featured examples including wrist-led chopping, JSON or BVH export, and optional local VRM transfer. 适用于阿笺动作生成、关键姿势重建、步态、动作模板和骨骼导出。モーションの生成、プレビュー、ポーズ補間、書き出しに使用します。
+description: Generate, adapt and preview procedural humanoid motion with Ajian Motion 6.5. Use for gesture recipes, turns and changes of speed, timed pose reconstruction, 500 motion presets including stairs, turning and tool use, 48 featured examples including wrist-led chopping, JSON or BVH export, and optional local VRM transfer. 适用于阿笺动作生成、关键姿势重建、步态、动作模板和骨骼导出。モーションの生成、プレビュー、ポーズ補間、書き出しに使用します。
 ---
 
 # Ajian Motion
@@ -20,6 +20,10 @@ python motion.py --check local/descent.json
 ```
 
 Use --describe and --generate for on-demand suitcase, bucket, crate, pickup, pickup-run and shovel actions. These have no library examples. For lifting, weight is a fraction of body mass, fill is 0 to 1 and side=1 is the right hand. The JSON includes available objects, the BVH is body-only. Inspect time, support and wrist motion in the viewer. The checker assumes flat ground and may flag stair or seated poses. State limitations where an object, contact or style has no corresponding controller.
+
+## NPC life
+
+Run `python motion.py --find npc` for the 180 activity presets. Inspect the selected ID with `--show`. Example: `python motion.py --preset shop/WrapGift --set tempo=1.1 --out local/wrapped.json`. Tempo ranges from 0.75 to 1.25. For a new gesture, compose a timed scene, and keep its JSON next to the exports. A prop or interaction that is not supported by a recipe can require a new task controller.
 
 ## Make the requested movement
 

@@ -2,7 +2,11 @@
 
 # Ajian Motion
 
-**[Preview 200 motions in 3D and download individual BVH or JSON files](https://ajian-motion.github.io/ajian-motion/gallery/)**
+**[Preview 500 motions in 3D and download individual BVH or JSON files](https://ajian-motion.github.io/ajian-motion/gallery/)**
+
+**6.5.1** · [Full Kit](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Full-Kit.zip) · [500 animations only](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Animations.zip) · [Source + motion library](https://github.com/Ajian-Motion/ajian-motion/releases/download/v6.5.1/Ajian-Motion-6.5.1-Source.zip)
+
+The Full Kit includes Ajian AC02 for preview under [separate character terms](licenses/AJIAN-CHARACTER.md). The generator runs locally with the included parameters. You do not need the original training data, which is not distributed with the generator.
 
 Created by [@ycwdjb599-hub](https://github.com/ycwdjb599-hub) (TY) ❤️
 
@@ -16,13 +20,19 @@ Set up Ajian Motion 6.5 from the main branch of https://github.com/Ajian-Motion/
 
 You can retarget the generated animation to any character with a compatible humanoid rig, **including characters you create yourself**.
 
-## 6.5 · Full-body motion · 200 ready-to-use animations
+## 1,000-star collection
+
+Thank you for 1,000 GitHub stars! This collection features 500 animations, with 311 new selections and 189 from the previous release. Eleven earlier variations remain available by their original CLI IDs. The NPC life filter includes 180 actions for shops, homes, gardens, workshops and performances. Watch someone wrap a gift, turn a page or scatter grain for pigeons.
+
+[Browse the 311 additions](https://ajian-motion.github.io/ajian-motion/gallery/?set=new#basketball/LeftCorner)  ·  [Watch the 180 NPC animations](https://ajian-motion.github.io/ajian-motion/gallery/?set=npc&play=tour#shop/WrapGift)
+
+## 6.5 · Full-body motion · 500 ready-to-use animations
 
 Try a sprint up the stairs, a sharp turn or a vault. Change the inputs and generate a new take from the same controller.
 
-Open index.html from source or Start.html in the Full Kit. The viewer features 48 examples. Click **200 Presets** and select Motions/JSON once per session. Browse the files directly in **Motions/index.html**.
+Open index.html from source or Start.html in the Full Kit. The viewer features 48 examples. Click **500 Presets** and select Motions/JSON once per session. Browse the files directly in **Motions/index.html**.
 
-The library contains 200 distinct body tracks with matching JSON and BVH files. The 30 new featured entries are part of that set. Try 36 for stairs, 37 for a sprint turn, 38 for a vault and 65 for continuous parkour. JSON includes available prop paths. BVH contains skeletal motion in centimetres.
+The library contains 500 distinct body tracks with matching JSON and BVH files. The 30 featured full-body examples are part of that set. Try 36 for stairs, 37 for a sprint turn, 38 for a vault and 65 for continuous parkour. JSON includes available prop paths. BVH contains skeletal motion in centimetres.
 
 [6.5 · ZIP](https://github.com/Ajian-Motion/ajian-motion/archive/refs/heads/main.zip)  ·  [JSON + BVH](https://github.com/Ajian-Motion/ajian-motion/tree/main/Motions)  ·  [Preset guide](docs/PRESETS.md)
 
@@ -72,7 +82,7 @@ Choose **Open motion** and select `local/run.json`. Import the BVH into a compat
 ## What 6.5 does
 
 - **Generate** Walk, run or sprint through a curve. Change pace on a single continuous route. Compose gestures from timed events such as a look, weight shift or wave.
-- **Reconstruct** planted-foot motion with 7, 13 or 21 key poses. The default is 21. The [The 6.3 pose-reconstruction model](model/MODEL.md) was trained on synthetic trajectories.
+- **Reconstruct** planted-foot motion with 7, 13 or 21 key poses. The default is 21. The [6.3 pose-reconstruction model](model/MODEL.md) was trained on synthetic trajectories.
 - **Reuse** 15 saved motion tracks. The viewer plays these as authored. Changing the reconstruction setting affects custom input only.
 - **Export** 51 joints. JSON can keep prop paths. BVH carries body motion alone. Transfer to a compatible VRM is experimental.
 

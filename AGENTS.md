@@ -4,4 +4,4 @@ For motion requests, read [.agents/skills/ajian-motion/SKILL.md](.agents/skills/
 
 For code changes, preserve the 51-joint interchange format, run `python tests/smoke.py` and rebuild the character-free viewer with `python build_viewer.py` if its inputs change. Keep all three language editions in sync.
 
-For version 6.5, read docs/PRESETS.md or its Chinese or Japanese edition. Look up numbers 36–65 in examples/expanded/index.json. Use --find, --show and --preset to generate new motions. The 200 preset recipes work without the optional Motions folder. For a request to reuse a clip, use Motions/JSON or Motions/BVH. Never assume a named preset is a separate action class. Test output paths must be new.
+For version 6.5, read docs/PRESETS.md or its Chinese or Japanese edition. Look up numbers 36–65 in examples/expanded/index.json. Use --find, --show and --preset to generate new motions. The 500 preset recipes work without the optional Motions folder. For a request to reuse a clip, use Motions/JSON or Motions/BVH. Never assume a named preset is a separate action class. Test output paths must be new.

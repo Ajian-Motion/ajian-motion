@@ -1,5 +1,11 @@
 # Ajian Motion changes
 
+## 6.5.1 · 1,000-star collection
+
+- Added 311 entries and consolidated 11 close variants for a total of 500. Old CLI IDs keep their original settings. Existing gallery bookmarks for those variants point to the retained take.
+- Included the corresponding generators and inference parameters for offline use.
+- Added 180 NPC activities, prop scaling and a continuous playlist for the English, Simplified Chinese and Japanese motion library.
+
 ## 6.5.0 · Full-body generators
 
 - 57 controller groups and 200 recipes. Use --find, --show, --preset and --set.

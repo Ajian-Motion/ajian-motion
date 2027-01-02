@@ -3,15 +3,19 @@
   const $ = id => document.getElementById(id);
   const {clips} = window.AjianLibrary;
   const localFile = location.protocol === 'file:';
-  const initial = clips.find(c => c.id === 'reverse/ApprovedReverse') || clips[0];
-  const groups = ['all', 'move', 'terrain', 'parkour', 'balance', 'interaction', 'tools'];
+  const selection = new URLSearchParams(location.search).get('set');
+  const latest = selection === 'new';
+  const residents = new Set(['daily','town','shop','home','garden','craft','stage']);
+  const belongs = (key,c) => key === 'all' || (key === 'new' ? c.added : key === 'npc' ? residents.has(c.group) : key === c.group);
+  const initial = clips.find(c => c.id === (latest ? 'basketball/LeftCorner' : 'daily/TurnPage')) || clips[0];
+  const groups = ['all', 'new', 'npc', 'daily', 'town', 'home', 'shop', 'garden', 'craft', 'stage', 'move', 'terrain', 'parkour', 'balance', 'interaction', 'tools', 'sports', 'aquatic'];
   const translations = {
     en: {
       scope:"Ajian may be viewed and rotated here without a separate confirmation. The character license below applies to use of the character outside this gallery preview. The motion files stay under MIT.",
       library:'Motion library', license:'Motion license', ajian:'Ajian', skeleton:'Skeleton',
       notice:'Ajian is for preview only. Motion downloads exclude the character.', terms:'Character terms',
       loadingModel:'Loading Ajian…', noModel:'Ajian is unavailable. Showing the skeleton.', search:'Search motions', category:'Category',
-      groups:['All', 'Movement', 'Terrain', 'Parkour', 'Balance', 'Interaction', 'Tools'],
+      groups:['All', 'New', 'NPC life', 'Everyday', 'Neighbors', 'Home', 'Shops', 'Garden', 'Workshop', 'Stage', 'Movement', 'Terrain', 'Parkour', 'Balance', 'Interaction', 'Tools', 'Sports', 'Swimming'],
       empty:'No motions match your search.', clear:'Clear filters', loading:'Loading motion…',
       failed:'Could not load this preview.', retry:'Retry', angle:'3/4 view', front:'Front', back:'Back', side:'Side',
       free:'Custom', drag:'Drag to rotate', view:'Camera angle', expand:'Expand preview', close:'Close',
@@ -25,7 +29,7 @@
       scope:"本页可直接观看、旋转预览阿笺，无需另行确认。预览以外的人物使用遵照下方人物协议。动作文件沿用 MIT 许可。",
       library:'动作库', license:'动作许可', ajian:'阿笺', skeleton:'骨架',
       notice:'阿笺仅供预览，动作下载不含人物模型。', terms:'人物使用协议', loadingModel:'正在加载阿笺…', noModel:'暂时无法加载阿笺，已切换到骨架。', search:'搜索动作', category:'分类',
-      groups:['全部', '移动', '地形', '跑酷', '平衡', '交互', '工具'],
+      groups:['全部', '本次新增', 'NPC 日常', '文娱办公', '街坊', '居家', '店铺', '田园', '工坊', '演出', '移动', '地形', '跑酷', '平衡', '交互', '工具', '运动', '游泳'],
       empty:'没有找到匹配的动作。', clear:'清除筛选', loading:'正在加载动作…',
       failed:'无法加载此动作预览。', retry:'重试', angle:'斜前方', front:'正面', back:'背面', side:'侧面',
       free:'自定义', drag:'拖动旋转视角', view:'观察角度', expand:'放大预览', close:'关闭',
@@ -39,7 +43,7 @@
       scope:"このページでは個別の同意操作なしで阿笺のプレビューを再生・回転できます。プレビュー以外のキャラクターの利用には下記の規約が適用されます。モーションは MIT ライセンスです。",
       library:'モーション一覧', license:'モーション利用条件', ajian:'阿笺', skeleton:'骨格',
       notice:'阿笺はプレビュー専用です。ダウンロードにキャラクターは含まれません。', terms:'キャラクター利用規約', loadingModel:'阿笺を読み込み中…', noModel:'阿笺を読み込めないため、骨格を表示しています。', search:'モーションを検索', category:'カテゴリー',
-      groups:['すべて', '移動', '地形', 'パルクール', 'バランス', '操作', '道具'],
+      groups:['すべて', '新着', 'NPCの日常', '日常', '街角', '自宅', 'お店', '畑', '工房', '舞台', '移動', '地形', 'パルクール', 'バランス', '操作', '道具', 'スポーツ', '水泳'],
       empty:'一致するモーションがありません。', clear:'絞り込みを解除', loading:'読み込み中…',
       failed:'プレビューを読み込めません。', retry:'再試行', angle:'斜め前', front:'正面', back:'背面', side:'側面',
       free:'カスタム', drag:'ドラッグで回転', view:'カメラの角度', expand:'プレビューを拡大', close:'閉じる',
@@ -56,11 +60,11 @@
     if (Object.hasOwn(translations, saved)) language = saved;
   } catch {}
   let t = translations[language];
-  let current, matches = clips, category = 'all', player;
+  let current, matches = clips, category = groups.includes(selection) && belongs(selection,fromHash()) ? selection : 'all', player;
   let state = 'loading', playing = false, scrubbing = false, time = 0, last = 0, raf = 0, request = 0;
   const groupName = key => t.groups[groups.indexOf(key)];
   const normalize = value => value.normalize('NFKC').toLowerCase();
-  const index = new Map(clips.map(c => [c, normalize([c.en, c.zh, c.ja, c.id, c.featured || ''].join(' '))]));
+  const index = new Map(clips.map(c => [c, normalize([c.en, c.zh, c.ja, c.id, c.featured || '', residents.has(c.group) ? 'npc 日常 life 暮らし' : ''].join(' '))]));
   const seconds = s => s.toFixed(2) + ' ' + t.unit;
   const label = (id, value) => {
     $(id).title = value;
@@ -71,18 +75,23 @@
   function fromHash() {
     let id;
     try { id = decodeURIComponent(location.hash.slice(1)); } catch {}
+    if (id && Object.prototype.hasOwnProperty.call(window.AjianLibrary.redirects,id)) {
+      id = window.AjianLibrary.redirects[id];
+    }
     return clips.find(c => c.id === id) || initial;
   }
 
   function poseTile(el,clip) {
-    const slot=clips.indexOf(clip);
+    const i=clips.indexOf(clip), slot=i%200, sheet=1+Math.floor(i/200);
+    el.style.backgroundImage='';
+    if (sheet>1) el.style.backgroundImage='url(poses'+sheet+'.webp)';
     el.style.setProperty('--px', (slot%10)/9*100+'%');
     el.style.setProperty('--py', Math.floor(slot/10)/19*100+'%');
   }
   const rows = new Map();
   for (const clip of clips) {
     const row = document.createElement('a');
-    row.className = 'clip ' + clip.group;
+    row.className = 'clip ' + (clip.group==='stage'?'onstage':clip.group);
     row.href = hash(clip);
     row.innerHTML = '<span class="badge" aria-hidden="true"><span class="pose"></span></span>'+
       '<span class="clipWords"><span class="clipName"></span><span class="clipType"></span></span>'+
@@ -98,17 +107,18 @@
   }
   const filters = groups.map(key => {
     const btn = document.createElement('button');
-    btn.onclick = () => { category = key; filter(true); };
+    btn.hidden = key !== 'all' && !clips.some(c => belongs(key,c));
+    btn.onclick = () => { category = key; filter(true); if(matches.length && !matches.includes(current)) go(matches[0]); };
     $('filters').append(btn);
     return btn;
   });
   function filter(reset) {
     const terms = normalize($('search').value.trim()).split(/\s+/);
-    matches = clips.filter(c => (category === 'all' || category === c.group) && terms.every(word => index.get(c).includes(word)));
+    matches = clips.filter(c => belongs(category,c) && terms.every(word => index.get(c).includes(word)));
     const visible = new Set(matches);
     for (const [clip, row] of rows) row.hidden = !visible.has(clip);
     filters.forEach((btn, i) => btn.setAttribute('aria-pressed', category === groups[i]));
-    $('count').textContent = matches.length;
+    $('count').textContent = matches.length.toLocaleString('en-US');
     $('list').hidden = !matches.length;
     $('empty').hidden = Boolean(matches.length);
     if (reset) $('list').scrollTop = 0;
@@ -140,7 +150,15 @@
     $('duration').textContent = current.seconds.toFixed(2);
     for (const fmt of ['json','bvh']) $(fmt).href = current[fmt];
   }
+  let autoNext = new URLSearchParams(location.search).get('play')==='tour';
+  function setTour(){
+    const copy={en:['Loop one','Play all'],zh:['单条循环','连续播放'],ja:['1件ループ','連続再生']};
+    const b=$('tour');b.textContent=copy[language][+autoNext];b.setAttribute('aria-pressed',autoNext);
+    label('tour',copy[language][+!autoNext]);
+  }
+  $('tour').onclick=()=>{autoNext=!autoNext;setTour();};
   function translate() {
+    setTour();
     t = translations[language];
     document.documentElement.lang = language === 'zh' ? 'zh-CN' : language;
     $('language').value = language;
@@ -219,7 +237,15 @@
     $('elapsed').textContent = time.toFixed(2);
   }
   function tick(now) {
-    if (last) time = (time + Math.min(0.2, (now - last) / 1000) * Number($('speed').value)) % current.seconds;
+    if (last) {
+      time += Math.min(0.2, (now - last) / 1000) * Number($('speed').value);
+      if (time >= current.seconds && autoNext && matches.length > 1) {
+        const clip = matches[(matches.indexOf(current)+1)%matches.length];
+        history.replaceState(null,'',hash(clip));
+        load(clip);return;
+      }
+      time %= current.seconds;
+    }
     last = now;
     player.render(time);
     timeline();
@@ -275,6 +301,7 @@
   }
   window.addEventListener('hashchange', () => {
     const clip = fromHash();
+    if(!belongs(category,clip)){category = 'all';filter(true);}
     if (clip !== current) load(clip);
   });
   function skip(by) {

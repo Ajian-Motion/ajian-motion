@@ -4,6 +4,8 @@
 
 Serve the repository root over HTTP and open `/gallery/`. The hosted library displays Ajian by default. The local source build uses the neutral 51-joint rig. Download BVH for the skeleton in centimetres, or JSON for the motion with available props. No sign-in or character package is required. Copying a link includes the selected motion, for example `#reverse/ApprovedReverse`.
 
+Use `?set=npc&play=tour#shop/WrapGift` for the sequential NPC playlist or `?set=new` for all additions. The loop setting can be changed above the preview. The gallery reads local XYZ prop scale from JSON, including ribbons and bellows.
+
 Run from the repository root with Python 3.10 or newer. The index builder uses the standard library and checks the SHA-256 digests in `Motions/index.csv`.
 
 ```sh

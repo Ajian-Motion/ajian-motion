@@ -1,12 +1,43 @@
 [English](PRESETS.md) · [简体中文](PRESETS.zh-CN.md) · [日本語](PRESETS.ja.md)
 
-# 全身モーション生成と 200 本のアニメーション
+# 全身モーション生成と 500 本のアニメーション
 
 階段ダッシュ、折り返し、跳び越しを試してください。用意されたモーションをそのまま使うことも、設定を変更して新しい動きを作ることもできます。
 
-ソース版は index.html、フルキットは Start.html を開きます。厳選した 48 本を確認できます。**200 プリセット** で Motions/JSON を選ぶと、ページを閉じるまで全件をプレビューできます。**Motions/index.html** から直接ファイルを探せます。
+ソース版は index.html、フルキットは Start.html を開きます。厳選した 48 本を確認できます。**500 プリセット** で Motions/JSON を選ぶと、ページを閉じるまで全件をプレビューできます。**Motions/index.html** から直接ファイルを探せます。
 
-異なる身体軌道が 200 本あり、それぞれ JSON と BVH で収録されています。新規の 30 本はこの中に含まれます。36 番は階段、37 番は折り返し、38 番は跳び越し、65 番はパルクールです。JSON は小道具の軌道に対応し、BVH は身体のみで単位は cm です。
+異なる身体軌道が 500 本あり、それぞれ JSON と BVH で収録されています。トップ画面の全身動作 30 本はこの中に含まれます。36 番は階段、37 番は折り返し、38 番は跳び越し、65 番はパルクールです。JSON は小道具の軌道に対応し、BVH は身体のみで単位は cm です。
+
+## GitHub 1,000スター記念モーション集
+
+GitHubでの1,000スターをありがとうございます！前回公開した189本と新たに収録した311本を合わせた500本です。統合した旧版11本も元のIDでコマンドから呼び出せます。「NPCの日常」には、包装、読書、ハトの餌やり、洗濯干し、果物の収穫など180本を収録しました。
+
+### おすすめ
+
+- 薄紙で包み、箱のふたを閉めてリボンを留める · `shop/WrapGift`
+- 広場でハトに餌をまく · `town/FeedPigeons`
+- 本を支えてページをめくる · `daily/TurnPage`
+- 洗濯ばさみでシャツを干して裾を整える · `house/HangShirt`
+- 高い枝のリンゴをひねって摘み、かごに入れる · `garden/AppleReach`
+- リングを圧着して用紙をノートに綴じる · `market/BindNotebook`
+- カーテンを開けて外を眺める · `home/Curtains`
+- 左手のドリブルで加速して曲がる · `basketball/LeftCorner`
+- 加速、惰走、制動から再び座りこぎ · `ride/Journey`
+- 泳ぎ出しから潜水、浮上、停止まで · `aquatic/Voyage`
+- 両腕を振り上げて垂直跳び · `jump/ReachJump`
+
+`--show` で設定を確認してください。`params` が空のモーションは `--preset` だけで再生成できます。ペダルの回転数を変えるには、`ride/SeatedPedal` に `--set rpm=76` を指定します。
+
+```sh
+python motion.py --find npc
+python motion.py --show shop/WrapGift
+python motion.py --preset shop/WrapGift --set tempo=1.12 --out local/gift.json
+python motion.py --preset daily/TurnPage --out local/page.bvh
+python motion.py --show ride/SeatedPedal
+python motion.py --preset ride/SeatedPedal --set rpm=76 --out local/ride-76.json
+```
+
+公開設定に必要な推論用の重みを同梱しています。動作ファイルや学習用のデータがなくても生成できます。阿笺 AC02 には別の利用条件があります。
 
 ## Codex への指示
 

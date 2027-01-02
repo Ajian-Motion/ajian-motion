@@ -133,3 +133,19 @@ body.expanded .stage {border-radius:0}
 }
 @media(max-width:420px){nav {font-size:11px}.brand{gap:6px}.brand svg{width:24px}.clipName{font-size:14px}}
 @media(max-width:355px){.brand {font-size:13px}.brand svg{width:20px}nav{gap:4px}.library{column-gap:6px}.time{font-size:0}}
+
+.sports .badge { background: linear-gradient(145deg,#f5eee0,#f2e0bd) }
+.aquatic .badge { background: linear-gradient(145deg,#e9f5fa,#cfe9ed) }
+#filters button:nth-child(2):not([aria-pressed=true]) { color:#855322; background:#f9eedb }
+#filters button[hidden] { display: none }
+@media (min-width: 801px){
+  #filters { gap: 5px; padding: 11px 0 }
+  #filters button { font-size: 12px; padding: 5px 9px }
+}
+
+#player #tour {right:calc(var(--inset) + 96px);width:auto;min-width:72px;padding:0 12px;border-radius:20px;font-size:13px;letter-spacing:0;white-space:nowrap}
+#player #tour[aria-pressed=true]{background:#135f52;color:white}
+#filters button:nth-child(3):not([aria-pressed=true]) {background:#dcefe5;color:#125f52}
+.daily .badge,.home .badge{background:#f6ebdd}.craft .badge,.shop .badge{background:#faebd1}
+.onstage .badge{background:#f0e8f5}.town .badge{background:#e4f1e8}
+@media(max-width:600px){#player #tour{right:calc(var(--inset) + 84px);min-width:0;font-size:11px;padding:0 7px}}
